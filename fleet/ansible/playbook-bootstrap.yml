@@ -1,0 +1,59 @@
+---
+# Bootstrap de N máquinas (Mac Asahi / laptops Linux) como labs remotos
+# Corre DESDE tu PC de control, con SSH ya funcionando a cada nodo.
+#
+#   cd fleet/ansible
+#   cp inventory.example.ini inventory.ini   # edita hosts
+#   ansible-playbook -i inventory.ini playbook-bootstrap.yml
+#
+# Variables útiles:
+#   -e m1lab_repo=https://github.com/TU_USER/m1-remote-lab.git
+#   -e m1lab_phase=linux-full
+
+- name: Bootstrap m1-remote-lab en flota
+  hosts: labs
+  become: true
+  vars:
+    m1lab_repo: "{{ lookup('env', 'M1LAB_REPO') | default('https://github.com/example/m1-remote-lab.git', true) }}"
+    m1lab_dir: /opt/m1-remote-lab
+    m1lab_phase: linux-full
+    m1lab_user: "{{ ansible_user }}"
+
+  tasks:
+    - name: Paquetes mínimos para clonar
+      package:
+        name:
+          - git
+          - curl
+          - ca-certificates
+        state: present
+
+    - name: Clonar o actualizar m1-remote-lab
+      git:
+        repo: "{{ m1lab_repo }}"
+        dest: "{{ m1lab_dir }}"
+        version: main
+        force: false
+      register: repo
+
+    - name: Ejecutar install.sh fase pedida
+      shell: |
+        set -euo pipefail
+        export YES=1
+        export M1LAB_USER="{{ m1lab_user }}"
+        {% if lookup('env', 'SSH_PUBLIC_KEY') | length > 0 %}
+        export SSH_PUBLIC_KEY="{{ lookup('env', 'SSH_PUBLIC_KEY') }}"
+        {% endif %}
+        {% if lookup('env', 'TS_AUTHKEY') | length > 0 %}
+        export TS_AUTHKEY="{{ lookup('env', 'TS_AUTHKEY') }}"
+        {% endif %}
+        chmod +x {{ m1lab_dir }}/install.sh
+        {{ m1lab_dir }}/install.sh --phase {{ m1lab_phase }}
+      args:
+        executable: /bin/bash
+      register: bootstrap
+      changed_when: "'Listo' in bootstrap.stdout or 'OK' in bootstrap.stdout or bootstrap.rc == 0"
+
+    - name: Resumen
+      debug:
+        msg: "Host {{ inventory_hostname }} bootstrap phase={{ m1lab_phase }} rc={{ bootstrap.rc }}"

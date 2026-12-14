@@ -1,4 +1,4 @@
-.PHONY: help list asahi macos-ssh linux verify client-ssh chmod
+.PHONY: help list asahi macos-ssh linux linux-full desktop verify client-ssh chmod
 
 help:
 	@./install.sh --help
@@ -15,6 +15,12 @@ macos-ssh:
 linux:
 	./install.sh --phase linux
 
+linux-full:
+	./install.sh --phase linux-full
+
+desktop:
+	./install.sh --phase desktop
+
 verify:
 	./install.sh --phase verify
 
@@ -22,4 +28,5 @@ client-ssh:
 	./scripts/client/setup-ssh-config.sh
 
 chmod:
-	chmod +x install.sh scripts/macos/*.sh scripts/linux/*.sh scripts/client/*.sh scripts/lib/*.sh
+	chmod +x install.sh tools/m1lab-insomnia \
+	  scripts/macos/*.sh scripts/linux/*.sh scripts/client/*.sh scripts/lib/*.sh

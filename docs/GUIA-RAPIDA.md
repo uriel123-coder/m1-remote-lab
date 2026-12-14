@@ -34,10 +34,18 @@ chmod +x install.sh scripts/**/*.sh
 ### Día 1 (cont.) — ya en Linux
 
 ```bash
-sudo -E SSH_PUBLIC_KEY="$(cat /ruta/id_ed25519.pub)" ./install.sh --phase linux
+sudo -E SSH_PUBLIC_KEY="$(cat /ruta/id_ed25519.pub)" ./install.sh --phase linux-full
 ```
 
-Anota la **IP Tailscale** que imprime el script (`100.x.x.x`).
+Eso deja SSH + Docker + Tailscale + **insomnia** (tapa cerrada) + Cockpit + Portainer.
+
+Opcional con pantalla liviana:
+
+```bash
+sudo M1LAB_DESKTOP=xfce ./install.sh --phase desktop
+```
+
+Anota la **IP Tailscale** (`100.x.x.x`).
 
 ### En tu PC
 
