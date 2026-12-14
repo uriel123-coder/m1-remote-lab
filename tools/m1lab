@@ -42,14 +42,36 @@ Uso:
   m1lab mcp list|init|show
   m1lab workspace [nombre]     # crea ~/projects/<nombre> listo para agentes
   m1lab ready                  # checklist “puedo crear cualquier cosa”
+  m1lab run [--] <cmd…>        # corre cmd auto-aceptando y/yes/términos
+  m1lab yes [--] <cmd…>        # yes | cmd (fuerza Y a stdin)
+  m1lab sh                     # abre shell con entorno VPS noninteractive
+  m1lab vps                    # verifica modo VPS shell
+  m1lab move <origen> <dest>   # mueve/copia con sudo si hace falta
   m1lab help
 
 Ejemplos:
   m1lab install claude codex gh mcp-kit
   m1lab get "instala ffmpeg y jq"
+  m1lab run sudo dnf install -y foo
+  m1lab yes ./install-script.sh
+  m1lab move ./app /opt/app
   m1lab workspace mi-app
   m1lab doctor
 EOF
+}
+
+load_noninteractive() {
+  local f
+  for f in /etc/m1-remote-lab/noninteractive.env \
+           "$ROOT/configs/noninteractive.env" \
+           "$HOME/.config/m1lab/noninteractive.env"; do
+    if [[ -f "$f" ]]; then
+      # shellcheck disable=SC1090
+      set -a; source "$f"; set +a
+      return 0
+    fi
+  done
+  export DEBIAN_FRONTEND=noninteractive YES=1 CI=true NPM_CONFIG_YES=true
 }
 
 cmd_list() {
@@ -288,7 +310,7 @@ EOF
 
 cmd_ready() {
   header "¿Listo para crear cualquier cosa?"
-  local score=0 total=10
+  local score=0 total=12
   command -v git >/dev/null && score=$((score+1))
   command -v node >/dev/null && score=$((score+1))
   command -v python3 >/dev/null && score=$((score+1))
@@ -299,16 +321,82 @@ cmd_ready() {
   command -v codex >/dev/null && score=$((score+1))
   [[ -f "${HOME}/.cursor/mcp.json" || -f "${HOME}/.config/m1lab/mcp/mcp.json" ]] && score=$((score+1))
   (systemctl is-active --quiet sshd 2>/dev/null || systemctl is-active --quiet ssh 2>/dev/null) && score=$((score+1))
+  sudo -n true 2>/dev/null && score=$((score+1))
+  [[ -f /etc/m1-remote-lab/noninteractive.env ]] && score=$((score+1))
 
   info "Score: $score / $total"
-  if [[ "$score" -ge 8 ]]; then
-    ok "Sí — puedes crear proyectos, instalar deps y correr agentes."
-  elif [[ "$score" -ge 5 ]]; then
-    warn "Casi — corre: m1lab install claude codex mcp-kit && m1lab workspace"
+  if [[ "$score" -ge 10 ]]; then
+    ok "Sí — VPS shell: instalar, mover, aceptar términos, agentes."
+  elif [[ "$score" -ge 7 ]]; then
+    warn "Casi — sudo ./install.sh --step vps-shell && m1lab install claude codex mcp-kit"
   else
     err "Falta base — sudo ./install.sh --phase linux-agent"
   fi
   cmd_status
+}
+
+cmd_run() {
+  load_noninteractive
+  [[ $# -ge 1 ]] || die "m1lab run <comando…>"
+  [[ "${1:-}" == "--" ]] && shift
+  info "run (auto-aceptar): $*"
+  if command -v m1lab-autoanswer >/dev/null 2>&1 && command -v expect >/dev/null 2>&1; then
+    exec m1lab-autoanswer "$@"
+  fi
+  # Fallback: yes a stdin + noninteractive env
+  yes "" 2>/dev/null | "$@"
+}
+
+cmd_yes() {
+  load_noninteractive
+  [[ $# -ge 1 ]] || die "m1lab yes <comando…>"
+  [[ "${1:-}" == "--" ]] && shift
+  yes "y" 2>/dev/null | "$@"
+}
+
+cmd_sh() {
+  load_noninteractive
+  export PS1='m1lab-vps:\w\$ '
+  info "Shell VPS noninteractive (YES=1, DEBIAN_FRONTEND=noninteractive)"
+  exec "${SHELL:-bash}" -l
+}
+
+cmd_vps() {
+  header "Modo VPS shell"
+  if sudo -n true 2>/dev/null; then
+    ok "sudo NOPASSWD activo"
+  else
+    err "sudo pide password — corre: sudo ./install.sh --step vps-shell"
+  fi
+  if [[ -f /etc/m1-remote-lab/noninteractive.env ]]; then
+    ok "noninteractive.env presente"
+  else
+    warn "falta noninteractive — --step vps-shell"
+  fi
+  if command -v expect >/dev/null 2>&1 && command -v m1lab-autoanswer >/dev/null 2>&1; then
+    ok "autoanswer (acepta y/yes/términos)"
+  else
+    warn "sin expect/autoanswer — m1lab yes aún funciona"
+  fi
+  if [[ -f /etc/m1-remote-lab/VPS-SHELL.txt ]]; then
+    cat /etc/m1-remote-lab/VPS-SHELL.txt
+  fi
+  info "Mover archivos: m1lab move origen destino"
+  info "Correr con aceptaciones: m1lab run <cmd>"
+}
+
+cmd_move() {
+  [[ $# -eq 2 ]] || die "m1lab move <origen> <destino>"
+  local src="$1" dst="$2"
+  [[ -e "$src" ]] || die "No existe: $src"
+  load_noninteractive
+  mkdir -p "$(dirname "$dst")" 2>/dev/null || sudo mkdir -p "$(dirname "$dst")"
+  if mv -f "$src" "$dst" 2>/dev/null; then
+    ok "Movido: $src → $dst"
+  else
+    sudo mv -f "$src" "$dst"
+    ok "Movido (sudo): $src → $dst"
+  fi
 }
 
 # --- main ---
@@ -320,10 +408,15 @@ case "$SUB" in
   list) cmd_list ;;
   status) cmd_status ;;
   doctor) cmd_doctor ;;
-  install) cmd_install "$@" ;;
-  get|need|necesito|pide) cmd_get "$@" ;;
+  install) load_noninteractive; cmd_install "$@" ;;
+  get|need|necesito|pide) load_noninteractive; cmd_get "$@" ;;
   mcp) cmd_mcp "$@" ;;
   workspace|ws) cmd_workspace "$@" ;;
   ready) cmd_ready ;;
+  run) cmd_run "$@" ;;
+  yes) cmd_yes "$@" ;;
+  sh|shell) cmd_sh ;;
+  vps) cmd_vps ;;
+  move|mv) cmd_move "$@" ;;
   *) die "Comando desconocido: $SUB (m1lab help)" ;;
 esac

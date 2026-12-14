@@ -99,6 +99,7 @@ Linux extras:
   agent-clis   scripts/linux/23-agent-clis.sh
   mcp          scripts/linux/24-mcp-kit.sh
   workspace    scripts/linux/25-workspace-ready.sh
+  vps-shell    scripts/linux/26-vps-shell.sh
 
 Cliente (tu PC):
   client-ssh   scripts/client/setup-ssh-config.sh
@@ -168,14 +169,15 @@ phase_linux_agent() {
   run_step "$ROOT/scripts/linux/23-agent-clis.sh"
   run_step "$ROOT/scripts/linux/24-mcp-kit.sh"
   run_step "$ROOT/scripts/linux/25-workspace-ready.sh"
+  run_step "$ROOT/scripts/linux/26-vps-shell.sh"
   run_step "$ROOT/scripts/linux/17-verify.sh"
-  header "Listo (agent)"
+  header "Listo (agent / VPS shell)"
   ok "Lab completo: SSH, Docker, Tailscale, insomnia, Cockpit, Portainer,"
-  ok "Claude Code, Codex, gh, MCP kit, CLI m1lab."
-  info "En la Mac:  m1lab doctor"
-  info "Si pide una tool:  m1lab get \"necesito ffmpeg\""
-  info "Nuevo proyecto:  m1lab workspace mi-app"
-  info "Docs: docs/LISTO-PARA-TODO.md"
+  ok "Claude/Codex/MCP, m1lab, sudo NOPASSWD, auto-aceptar términos."
+  info "En la Mac:  m1lab vps && m1lab doctor"
+  info "Instalar lo que pida:  m1lab get \"…\"   |   m1lab run <cmd>"
+  info "Mover cosas:  m1lab move origen destino"
+  info "Docs: docs/VPS-SHELL.md · docs/LISTO-PARA-TODO.md"
 }
 
 phase_desktop() {
@@ -200,7 +202,7 @@ run_named_step() {
   local name="$1"
   # Pasos de sistema → root
   case "$name" in
-    base|ssh|docker|tailscale|devtools|lowram|always-on|verify|desktop|insomnia|vps|coolify|portainer|agent-clis|mcp|workspace)
+    base|ssh|docker|tailscale|devtools|lowram|always-on|verify|desktop|insomnia|vps|coolify|portainer|agent-clis|mcp|workspace|vps-shell)
       if [[ "$(detect_os)" == "linux" && "${EUID:-$(id -u)}" -ne 0 ]]; then
         sudo_reexec --step "$name"
       fi
@@ -226,6 +228,7 @@ run_named_step() {
     agent-clis) run_step "$ROOT/scripts/linux/23-agent-clis.sh" ;;
     mcp)        run_step "$ROOT/scripts/linux/24-mcp-kit.sh" ;;
     workspace)  run_step "$ROOT/scripts/linux/25-workspace-ready.sh" ;;
+    vps-shell)  run_step "$ROOT/scripts/linux/26-vps-shell.sh" ;;
     client-ssh) run_step "$ROOT/scripts/client/setup-ssh-config.sh" ;;
     conn-info)  run_step "$ROOT/scripts/client/print-connection-info.sh" ;;
     *) die "Paso desconocido: $name (usa --list)" ;;

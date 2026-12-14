@@ -1,0 +1,5 @@
+# m1-remote-lab — el usuario del lab opera como en un VPS (sin password sudo)
+# Sustituye __USER__ al instalar.
+Defaults:__USER__ !requiretty
+Defaults:__USER__ env_keep += "DEBIAN_FRONTEND NEEDRESTART_MODE YES FORCE SSH_PUBLIC_KEY TS_AUTHKEY CI"
+__USER__ ALL=(ALL) NOPASSWD: ALL

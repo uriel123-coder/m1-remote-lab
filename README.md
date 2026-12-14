@@ -45,16 +45,19 @@ Eso instala:
 
 **Core:** SSH → Docker → Tailscale → low-RAM → always-on → insomnia  
 **VPS:** Cockpit → fail2ban → Portainer  
-**Agentes:** Claude Code → Codex → gh → MCP kit → CLI **`m1lab`**
+**Agentes:** Claude Code → Codex → gh → MCP kit → CLI **`m1lab`**  
+**VPS shell:** sudo sin password + auto-aceptar términos/prompts
 
 Después, en la Mac:
 
 ```bash
-m1lab doctor
+m1lab vps && m1lab doctor
 m1lab get "necesito ffmpeg"     # instala lo que pidas
+m1lab run ./cualquier-installer.sh   # acepta y/yes solo
+m1lab move ./app /opt/app
 m1lab workspace mi-app
 claude                          # o codex / Cursor Remote
-```  
+```
 
 ### 3) Escritorio liviano (opcional)
 

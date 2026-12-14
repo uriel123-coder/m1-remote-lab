@@ -22,20 +22,33 @@ mkdir -p \
 
 # Plantilla AGENTS.md para que Cursor/Claude/Codex sepan el entorno
 cat >"$USER_HOME/projects/AGENTS.md" <<'EOF'
-# Lab m1-remote-lab
+# Lab m1-remote-lab (modo VPS shell)
 
-Este host es un lab remoto low-RAM (Apple Silicon / laptop → servidor).
+Este host es un lab remoto tipo VPS: SSH, sudo sin password, sin prompts interactivos.
 
-## Cómo pedir herramientas
+## Nunca te quedes esperando al humano
 
-Si falta un CLI, runtime o MCP, pide instalarlo así:
+Si un instalador pide `[Y/n]`, términos o Enter:
+
+```bash
+m1lab run <comando>
+m1lab yes ./script.sh
+```
+
+Si falta una herramienta:
 
 ```bash
 m1lab get "necesito ffmpeg y jq"
-m1lab install claude codex
 m1lab install apt:postgresql
 m1lab install npm:typescript
 m1lab mcp init
+```
+
+Si hay que mover archivos del sistema:
+
+```bash
+m1lab move ./build /opt/mi-app
+sudo systemctl restart mi-servicio
 ```
 
 ## Workspaces
@@ -49,8 +62,8 @@ cd ~/projects/nombre-del-proyecto
 
 - Preferir CLI/headless a desktop pesado
 - Un agente pesado a la vez si hay 8 GB
-- Docker: limpia con `docker system prune` cuando haga falta
-- No abrir puerto 22 a Internet; usa Tailscale
+- `docker system prune` cuando haga falta
+- Red remota vía Tailscale (no abras el 22 a Internet)
 EOF
 
 # Política pip user

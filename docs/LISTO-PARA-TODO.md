@@ -17,15 +17,19 @@ Incluye: core (SSH/Docker/Tailscale/low-RAM/insomnia) + Cockpit + Portainer + **
 | Comando | Qué hace |
 |---------|----------|
 | `m1lab doctor` | Diagnóstico |
-| `m1lab ready` | ¿Puedo crear proyectos ya? |
+| `m1lab ready` / `m1lab vps` | ¿Soy un VPS shell ya? |
 | `m1lab list` | Catálogo de tools |
 | `m1lab install claude codex gh` | Instala del catálogo |
 | `m1lab get "necesito ffmpeg y jq"` | Entiende el pedido e instala |
+| `m1lab run <cmd>` | Corre aceptando y/yes/términos solo |
+| `m1lab yes <cmd>` | `yes \| cmd` |
+| `m1lab move a b` | Mueve (con sudo si hace falta) |
 | `m1lab install apt:postgresql` | Paquete del distro |
 | `m1lab install npm:typescript` | npm global (en `~/.local`) |
-| `m1lab install pip:httpx` | Python tool |
 | `m1lab mcp init` | MCP filesystem/memory/fetch/git |
 | `m1lab workspace mi-app` | Crea `~/projects/mi-app` |
+
+Detalle VPS: [`VPS-SHELL.md`](VPS-SHELL.md)
 
 ### Para agentes (Cursor / Claude / Codex)
 

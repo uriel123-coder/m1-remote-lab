@@ -31,5 +31,5 @@ client-ssh:
 	./scripts/client/setup-ssh-config.sh
 
 chmod:
-	chmod +x install.sh tools/m1lab tools/m1lab-insomnia \
+	chmod +x install.sh tools/m1lab tools/m1lab-insomnia tools/m1lab-autoanswer \
 	  scripts/macos/*.sh scripts/linux/*.sh scripts/client/*.sh scripts/lib/*.sh

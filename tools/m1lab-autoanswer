@@ -1,0 +1,42 @@
+#!/usr/bin/env expect -f
+# Responde automáticamente a prompts típicos: y/yes/Y/aceptar/enter
+# Uso: m1lab-autoanswer [--timeout N] comando args…
+# Si no hay expect, el caller debe usar `yes |`.
+
+set timeout 600
+set cmd_start 0
+if {[llength $argv] == 0} {
+  puts stderr "uso: m1lab-autoanswer comando [args…]"
+  exit 2
+}
+
+# Opcional: --timeout N
+if {[lindex $argv 0] == "--timeout"} {
+  set timeout [lindex $argv 1]
+  set argv [lrange $argv 2 end]
+}
+
+eval spawn -noecho $argv
+set timeout $timeout
+
+expect {
+  -re {(?i)do you want to continue\?.*} { send "y\r"; exp_continue }
+  -re {(?i)\[Y/n\]} { send "y\r"; exp_continue }
+  -re {(?i)\[y/N\]} { send "y\r"; exp_continue }
+  -re {(?i)\(yes/no\)} { send "yes\r"; exp_continue }
+  -re {(?i)\(y/n\)} { send "y\r"; exp_continue }
+  -re {(?i)acept(a|ar|o).*\?} { send "y\r"; exp_continue }
+  -re {(?i)accept.*(terms|license|eula)} { send "y\r"; exp_continue }
+  -re {(?i)press enter to continue} { send "\r"; exp_continue }
+  -re {(?i)press return} { send "\r"; exp_continue }
+  -re {(?i)password for} {
+    puts stderr "\nm1lab-autoanswer: pidió password sudo — configura NOPASSWD (./install.sh --step vps-shell)"
+    exit 3
+  }
+  eof
+}
+
+catch wait result
+set code [lindex $result 3]
+if {$code == ""} { set code 0 }
+exit $code
