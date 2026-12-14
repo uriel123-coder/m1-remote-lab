@@ -1,38 +1,19 @@
-# Empezar aquí
+# Empezar — un solo pegado
 
-## Repo en GitHub
-
-Cuando pulses **Create repo** en Cursor / Grok Build, usa el nombre:
-
-**`m1-remote-lab`**
-
-Quedará algo así:
-
-**https://github.com/uriel123-coder/m1-remote-lab**
-
-(Si eliges otro nombre, sustituye en los `git clone` de abajo.)
-
----
-
-## Mac lab (M1 abandonada)
+## Mac lab (M1)
 
 ```bash
-git clone https://github.com/uriel123-coder/m1-remote-lab.git
-cd m1-remote-lab
-./install.sh --phase asahi
-# reboot → Fedora Asahi Minimal
-sudo -E SSH_PUBLIC_KEY="$(cat /ruta/id_ed25519.pub)" ./install.sh --phase linux-agent
-m1lab connect
+curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/bootstrap.sh | bash
 ```
 
-## Otra Mac (la que usas tú)
+1ª vez (macOS) → Asahi → reinicia.  
+2ª vez (Linux) → **el mismo comando** → lab completo.
+
+## Tu otra Mac
 
 ```bash
-git clone https://github.com/uriel123-coder/m1-remote-lab.git
-cd m1-remote-lab
-./cliente.sh
+curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/cliente-bootstrap.sh | M1LAB_HOST=100.x.x.x M1LAB_USER=lab bash
 ssh m1-lab
-# Cursor → Remote-SSH → m1-lab
 ```
 
-Más detalle: [README.md](README.md)
+Repo: https://github.com/uriel123-coder/m1-remote-lab
