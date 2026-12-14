@@ -34,10 +34,10 @@ chmod +x install.sh scripts/**/*.sh
 ### Día 1 (cont.) — ya en Linux
 
 ```bash
-sudo -E SSH_PUBLIC_KEY="$(cat /ruta/id_ed25519.pub)" ./install.sh --phase linux-full
+sudo -E SSH_PUBLIC_KEY="$(cat /ruta/id_ed25519.pub)" ./install.sh --phase linux-agent
 ```
 
-Eso deja SSH + Docker + Tailscale + **insomnia** (tapa cerrada) + Cockpit + Portainer.
+Eso deja SSH + Docker + Tailscale + **insomnia** + Cockpit + Portainer + **Claude/Codex/MCP** + CLI **`m1lab`** (instala lo que pidas).
 
 Opcional con pantalla liviana:
 

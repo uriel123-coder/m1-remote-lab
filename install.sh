@@ -35,11 +35,18 @@ Uso:
   ./install.sh --phase macos-ssh      # macOS solo SSH (sin Linux)
   ./install.sh --phase linux          # core: ssh docker tailscale lowram…
   ./install.sh --phase linux-full     # core + insomnia + VPS + Portainer
+  ./install.sh --phase linux-agent    # FULL + Claude/Codex/MCP/m1lab (recomendado)
   ./install.sh --phase desktop        # escritorio liviano (XFCE/LXQt/Sway)
   ./install.sh --phase verify
   ./install.sh --step <nombre>
   ./install.sh --list
   ./install.sh --help
+
+Después de instalar, en la Mac:
+  m1lab doctor
+  m1lab get "necesito ffmpeg"
+  m1lab install claude codex mcp-kit
+  m1lab workspace mi-app
 
 Variables:
   YES=1  FORCE=1
@@ -50,12 +57,12 @@ Variables:
   M1LAB_INSOMNIA_ON=1
 
 Fases Linux:
-  linux       base→ssh→docker→tailscale→devtools→lowram→always-on→verify
-  linux-full  lo anterior + insomnia→vps→portainer→verify
-  desktop     solo escritorio liviano
+  linux        core SSH/Docker/Tailscale
+  linux-full   + insomnia + Cockpit + Portainer
+  linux-agent  + Claude + Codex + MCP + m1lab (listo para crear lo que sea)
+  desktop      XFCE/LXQt/Sway
 
-Flota (N máquinas): ver fleet/ansible/ y docs/FLEET.md
-Catálogo de tools: docs/CATALOGO.md
+Docs: docs/LISTO-PARA-TODO.md · docs/CATALOGO.md · fleet/ansible/
 EOF
 }
 
@@ -89,6 +96,9 @@ Linux extras:
   vps          scripts/linux/20-vps-stack.sh
   coolify      scripts/linux/21-coolify-optional.sh
   portainer    scripts/linux/22-portainer.sh
+  agent-clis   scripts/linux/23-agent-clis.sh
+  mcp          scripts/linux/24-mcp-kit.sh
+  workspace    scripts/linux/25-workspace-ready.sh
 
 Cliente (tu PC):
   client-ssh   scripts/client/setup-ssh-config.sh
@@ -145,9 +155,27 @@ phase_linux_full() {
   run_step "$ROOT/scripts/linux/17-verify.sh"
   header "Listo (full)"
   ok "SSH + Docker + Tailscale + insomnia + Cockpit + Portainer."
-  info "Escritorio liviano opcional: sudo ./install.sh --phase desktop"
-  info "Coolify (más RAM): sudo ./install.sh --step coolify"
-  info "Flota: fleet/ansible/ · docs/FLEET.md"
+  info "Para agentes/MCP/crear cualquier cosa: sudo ./install.sh --phase linux-agent"
+}
+
+phase_linux_agent() {
+  header "Fase Linux AGENT — listo para crear lo que sea"
+  need_linux_root --phase linux-agent
+  run_linux_core
+  run_step "$ROOT/scripts/linux/19-insomnia.sh"
+  run_step "$ROOT/scripts/linux/20-vps-stack.sh"
+  run_step "$ROOT/scripts/linux/22-portainer.sh"
+  run_step "$ROOT/scripts/linux/23-agent-clis.sh"
+  run_step "$ROOT/scripts/linux/24-mcp-kit.sh"
+  run_step "$ROOT/scripts/linux/25-workspace-ready.sh"
+  run_step "$ROOT/scripts/linux/17-verify.sh"
+  header "Listo (agent)"
+  ok "Lab completo: SSH, Docker, Tailscale, insomnia, Cockpit, Portainer,"
+  ok "Claude Code, Codex, gh, MCP kit, CLI m1lab."
+  info "En la Mac:  m1lab doctor"
+  info "Si pide una tool:  m1lab get \"necesito ffmpeg\""
+  info "Nuevo proyecto:  m1lab workspace mi-app"
+  info "Docs: docs/LISTO-PARA-TODO.md"
 }
 
 phase_desktop() {
@@ -172,7 +200,7 @@ run_named_step() {
   local name="$1"
   # Pasos de sistema → root
   case "$name" in
-    base|ssh|docker|tailscale|devtools|lowram|always-on|verify|desktop|insomnia|vps|coolify|portainer)
+    base|ssh|docker|tailscale|devtools|lowram|always-on|verify|desktop|insomnia|vps|coolify|portainer|agent-clis|mcp|workspace)
       if [[ "$(detect_os)" == "linux" && "${EUID:-$(id -u)}" -ne 0 ]]; then
         sudo_reexec --step "$name"
       fi
@@ -195,6 +223,9 @@ run_named_step() {
     vps)        run_step "$ROOT/scripts/linux/20-vps-stack.sh" ;;
     coolify)    run_step "$ROOT/scripts/linux/21-coolify-optional.sh" ;;
     portainer)  run_step "$ROOT/scripts/linux/22-portainer.sh" ;;
+    agent-clis) run_step "$ROOT/scripts/linux/23-agent-clis.sh" ;;
+    mcp)        run_step "$ROOT/scripts/linux/24-mcp-kit.sh" ;;
+    workspace)  run_step "$ROOT/scripts/linux/25-workspace-ready.sh" ;;
     client-ssh) run_step "$ROOT/scripts/client/setup-ssh-config.sh" ;;
     conn-info)  run_step "$ROOT/scripts/client/print-connection-info.sh" ;;
     *) die "Paso desconocido: $name (usa --list)" ;;
@@ -229,15 +260,15 @@ EOF
 
 Estás en Linux. Opciones:
 
-  1) linux-full  → lab tipo VPS (recomendado): core + insomnia + Cockpit + Portainer
-  2) linux       → solo core SSH/Docker/Tailscale
-  3) desktop     → añadir XFCE/LXQt/Sway
+  1) linux-agent → RECOMENDADO: VPS + Claude + Codex + MCP + m1lab
+  2) linux-full  → VPS sin CLIs de agentes
+  3) linux       → solo core SSH/Docker/Tailscale
 
 EOF
-      if confirm "¿Instalar linux-full (recomendado)?"; then
-        phase_linux_full
+      if confirm "¿Instalar linux-agent (listo para crear lo que sea)?"; then
+        phase_linux_agent
       else
-        phase_linux
+        phase_linux_full
       fi
       ;;
     *)
@@ -265,12 +296,13 @@ if [[ -n "$STEP" ]]; then
   run_named_step "$STEP"
 elif [[ -n "$PHASE" ]]; then
   case "$PHASE" in
-    asahi)      phase_asahi ;;
-    macos-ssh)  phase_macos_ssh ;;
-    linux)      phase_linux ;;
-    linux-full) phase_linux_full ;;
-    desktop)    phase_desktop ;;
-    verify)     phase_verify ;;
+    asahi)       phase_asahi ;;
+    macos-ssh)   phase_macos_ssh ;;
+    linux)       phase_linux ;;
+    linux-full)  phase_linux_full ;;
+    linux-agent) phase_linux_agent ;;
+    desktop)     phase_desktop ;;
+    verify)      phase_verify ;;
     *) die "Fase desconocida: $PHASE" ;;
   esac
 else

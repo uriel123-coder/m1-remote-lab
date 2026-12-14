@@ -1,0 +1,329 @@
+#!/usr/bin/env bash
+# m1lab — CLI “listo para todo” del lab remoto
+# Instala CLIs, MCPs, runtimes; diagnostica; prepara workspaces.
+set -euo pipefail
+
+_resolve_root() {
+  local here lib
+  here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  # Instalación del sistema
+  for lib in /usr/local/lib/m1-remote-lab "$here/.." "$here"; do
+    if [[ -f "$lib/catalog/packages.sh" && -f "$lib/scripts/lib/common.sh" ]]; then
+      cd "$lib" && pwd
+      return 0
+    fi
+  done
+  # Fallback: repo junto a tools/
+  cd "$here/.." && pwd
+}
+ROOT="$(_resolve_root)"
+# shellcheck source=../scripts/lib/common.sh
+source "$ROOT/scripts/lib/common.sh"
+# shellcheck source=../catalog/packages.sh
+source "$ROOT/catalog/packages.sh"
+
+export PATH="${HOME}/.local/bin:${HOME}/.cargo/bin:${HOME}/.deno/bin:/usr/local/go/bin:${PATH}"
+
+usage() {
+  cat <<'EOF'
+m1lab — convierte el host en estación lista para crear lo que sea
+
+Uso:
+  m1lab doctor                 # qué hay / qué falta
+  m1lab status                 # resumen rápido
+  m1lab list                   # catálogo instalable
+  m1lab install <id> [id…]     # instalar del catálogo
+  m1lab install apt:pkg        # paquete del distro
+  m1lab install npm:pkg        # npm global (user prefix)
+  m1lab install pip:pkg        # pip/uv tool
+  m1lab install cargo:pkg      # cargo install
+  m1lab install go:module      # go install module@latest
+  m1lab get <texto>            # adivina e instala (ej: "claude", "necesito ffmpeg")
+  m1lab mcp list|init|show
+  m1lab workspace [nombre]     # crea ~/projects/<nombre> listo para agentes
+  m1lab ready                  # checklist “puedo crear cualquier cosa”
+  m1lab help
+
+Ejemplos:
+  m1lab install claude codex gh mcp-kit
+  m1lab get "instala ffmpeg y jq"
+  m1lab workspace mi-app
+  m1lab doctor
+EOF
+}
+
+cmd_list() {
+  header "Catálogo m1lab"
+  pkg_list
+  echo
+  info "También: apt:nombre  npm:nombre  pip:nombre  cargo:nombre  go:module"
+}
+
+cmd_status() {
+  header "Estado del lab"
+  info "Host: $(hostname) · $(uname -m) · $(uname -s)"
+  command -v git >/dev/null && ok "git $(git --version | awk '{print $3}')" || err "git"
+  command -v node >/dev/null && ok "node $(node -v)" || warn "node"
+  command -v python3 >/dev/null && ok "python3 $(python3 -V 2>&1 | awk '{print $2}')" || warn "python3"
+  command -v docker >/dev/null && ok "docker" || warn "docker"
+  command -v claude >/dev/null && ok "claude" || warn "claude (m1lab install claude)"
+  command -v codex >/dev/null && ok "codex" || warn "codex (m1lab install codex)"
+  command -v gh >/dev/null && ok "gh" || warn "gh"
+  command -v tailscale >/dev/null && ok "tailscale" || warn "tailscale"
+  command -v m1lab-insomnia >/dev/null && ok "insomnia CLI" || warn "insomnia"
+  [[ -f "${HOME}/.config/m1lab/mcp/mcp.json" || -f "${HOME}/.cursor/mcp.json" ]] && ok "MCP config" || warn "MCP (m1lab mcp init)"
+}
+
+cmd_doctor() {
+  cmd_status
+  echo
+  header "Doctor — recomendaciones"
+  local mem_mb=""
+  if [[ -f /proc/meminfo ]]; then
+    mem_mb="$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)"
+    info "RAM: ${mem_mb} MiB"
+    [[ "$mem_mb" -lt 9000 ]] && warn "≤8 GB: evita Coolify+K8s+desktop a la vez; usa Portainer + SSH headless"
+  fi
+  if ! systemctl is-active --quiet sshd 2>/dev/null && ! systemctl is-active --quiet ssh 2>/dev/null; then
+    warn "SSH no activo — sudo ./install.sh --step ssh"
+  fi
+  if [[ ! -d "${HOME}/projects" ]]; then
+    warn "Falta ~/projects — m1lab workspace"
+  else
+    ok "~/projects existe"
+  fi
+  # npm prefix
+  if command -v npm >/dev/null 2>&1; then
+    local pref
+    pref="$(npm config get prefix 2>/dev/null || true)"
+    info "npm prefix: ${pref:-?}"
+    if [[ "$pref" == /usr* ]]; then
+      warn "npm prefix del sistema — m1lab arreglará a ~/.local al instalar npm:*"
+    fi
+  fi
+  echo
+  info "Para dejarlo TODO listo: sudo ./install.sh --phase linux-agent"
+}
+
+install_generic() {
+  local spec="$1"
+  case "$spec" in
+    apt:*|dnf:*|pkg:*)
+      local name="${spec#*:}"
+      need_root_soft || true
+      if [[ "${EUID:-$(id -u)}" -ne 0 ]]; then
+        sudo "$0" install "apt:$name"
+        return
+      fi
+      _pkg_install "$name"
+      ;;
+    npm:*)
+      _npm_global "${spec#npm:}"
+      ;;
+    pip:*|uv:*)
+      local name="${spec#*:}"
+      if command -v uv >/dev/null 2>&1; then
+        _as_user uv tool install "$name" || _as_user uv pip install --system "$name" || true
+      else
+        _as_user python3 -m pip install --user "$name"
+      fi
+      ;;
+    cargo:*)
+      _as_user bash -lc "cargo install ${spec#cargo:}"
+      ;;
+    go:*)
+      _as_user bash -lc "go install ${spec#go:}@latest"
+      ;;
+    *)
+      local fn="install_${spec}"
+      if declare -f "$fn" >/dev/null 2>&1; then
+        "$fn"
+      else
+        die "Desconocido: $spec — mira 'm1lab list' o usa apt:/npm:/pip:"
+      fi
+      ;;
+  esac
+}
+
+need_root_soft() {
+  [[ "${EUID:-$(id -u)}" -eq 0 ]]
+}
+
+cmd_install() {
+  [[ $# -ge 1 ]] || die "m1lab install <id>…"
+  local p
+  for p in "$@"; do
+    header "Instalar: $p"
+    install_generic "$p"
+    ok "Listo: $p"
+  done
+}
+
+# Heurística: si el agente/humano pide en lenguaje natural
+cmd_get() {
+  local text="$*"
+  [[ -n "$text" ]] || die "m1lab get <texto>"
+  text="$(echo "$text" | tr '[:upper:]' '[:lower:]')"
+  local want=()
+
+  # mapa de keywords → ids
+  echo "$text" | grep -Eq 'claude|anthropic' && want+=(claude)
+  echo "$text" | grep -Eq 'codex|openai' && want+=(codex)
+  echo "$text" | grep -Eq '\bgh\b|github cli|github-cli' && want+=(gh)
+  echo "$text" | grep -Eq '\bbun\b' && want+=(bun)
+  echo "$text" | grep -Eq 'rust|cargo|rustup' && want+=(rust)
+  echo "$text" | grep -Eq '\bgo\b|golang' && want+=(go)
+  echo "$text" | grep -Eq 'ffmpeg' && want+=(ffmpeg)
+  echo "$text" | grep -Eq 'imagemagick|convert' && want+=(imagemagick)
+  echo "$text" | grep -Eq '\bjq\b' && want+=(jq)
+  echo "$text" | grep -Eq '\byq\b' && want+=(yq)
+  echo "$text" | grep -Eq 'postgres|postgresql' && want+=(postgresql)
+  echo "$text" | grep -Eq 'redis' && want+=(redis)
+  echo "$text" | grep -Eq 'caddy' && want+=(caddy)
+  echo "$text" | grep -Eq 'nginx' && want+=(nginx)
+  echo "$text" | grep -Eq 'terraform' && want+=(terraform)
+  echo "$text" | grep -Eq 'kubectl|kubernetes' && want+=(kubectl)
+  echo "$text" | grep -Eq '\bhelm\b' && want+=(helm)
+  echo "$text" | grep -Eq 'mcp' && want+=(mcp-kit)
+  echo "$text" | grep -Eq 'portainer' && want+=(portainer)
+  echo "$text" | grep -Eq 'coolify' && want+=(coolify)
+  echo "$text" | grep -Eq 'insomnio|insomnia|caffeine|tapa' && want+=(insomnia)
+  echo "$text" | grep -Eq 'neovim|nvim' && want+=(neovim)
+  echo "$text" | grep -Eq 'lazygit' && want+=(lazygit)
+  echo "$text" | grep -Eq 'pnpm' && want+=(pnpm)
+  echo "$text" | grep -Eq 'yarn' && want+=(yarn)
+  echo "$text" | grep -Eq 'deno' && want+=(deno)
+  echo "$text" | grep -Eq '\buv\b|astral' && want+=(uv)
+  echo "$text" | grep -Eq 'aws' && want+=(awscli)
+  echo "$text" | grep -Eq 'sqlite' && want+=(sqlite)
+  echo "$text" | grep -Eq 'docker.compose|compose' && want+=(docker-compose)
+  echo "$text" | grep -Eq 'node|nodejs' && want+=(nodejs-lts)
+
+  # apt:palabra suelta si dice "apt install X"
+  local apt_pkg
+  if [[ "$text" =~ apt(-get)?\ install\ ([a-z0-9+._-]+) ]]; then
+    want+=("apt:${BASH_REMATCH[2]}")
+  fi
+  if [[ "$text" =~ npm\ i(nstall)?\ (-g\ )?([@a-z0-9/_-]+) ]]; then
+    want+=("npm:${BASH_REMATCH[3]}")
+  fi
+
+  if [[ ${#want[@]} -eq 0 ]]; then
+    warn "No pude mapear: «$*»"
+    info "Prueba: m1lab list   o   m1lab install apt:nombre"
+    exit 2
+  fi
+
+  # unique
+  local -A seen=()
+  local uniq=()
+  local w
+  for w in "${want[@]}"; do
+    [[ -n "${seen[$w]:-}" ]] && continue
+    seen[$w]=1
+    uniq+=("$w")
+  done
+
+  info "Voy a instalar: ${uniq[*]}"
+  cmd_install "${uniq[@]}"
+}
+
+cmd_mcp() {
+  local sub="${1:-list}"
+  shift || true
+  case "$sub" in
+    list)
+      cat <<'EOF'
+MCP kit incluido:
+  filesystem  — @modelcontextprotocol/server-filesystem → ~/projects
+  memory      — @modelcontextprotocol/server-memory
+  fetch       — uvx mcp-server-fetch
+  git         — uvx mcp-server-git
+
+Extras: m1lab install mcp-github
+Init:   m1lab mcp init
+EOF
+      ;;
+    init)
+      install_mcp-kit
+      ok "MCP listo. Clientes: Cursor (~/.cursor/mcp.json), Claude Desktop, etc."
+      ;;
+    show)
+      local f="${HOME}/.config/m1lab/mcp/mcp.json"
+      [[ -f "$f" ]] || f="${HOME}/.cursor/mcp.json"
+      [[ -f "$f" ]] || die "No hay config — m1lab mcp init"
+      cat "$f"
+      ;;
+    *) die "m1lab mcp list|init|show" ;;
+  esac
+}
+
+cmd_workspace() {
+  local name="${1:-playground}"
+  local dir="${HOME}/projects/${name}"
+  mkdir -p "$dir"
+  if [[ ! -f "$dir/README.md" ]]; then
+    cat >"$dir/README.md" <<EOF
+# ${name}
+
+Workspace del lab m1-remote-lab.  
+Agentes: \`cd ~/projects/${name}\` luego \`claude\` / \`codex\` / Cursor Remote SSH.
+EOF
+  fi
+  if [[ ! -d "$dir/.git" ]]; then
+    git -C "$dir" init -q 2>/dev/null || true
+  fi
+  # .gitignore base
+  [[ -f "$dir/.gitignore" ]] || cat >"$dir/.gitignore" <<'EOF'
+node_modules/
+.venv/
+__pycache__/
+.DS_Store
+.env
+*.log
+EOF
+  ok "Workspace: $dir"
+  info "Entra: cd $dir"
+}
+
+cmd_ready() {
+  header "¿Listo para crear cualquier cosa?"
+  local score=0 total=10
+  command -v git >/dev/null && score=$((score+1))
+  command -v node >/dev/null && score=$((score+1))
+  command -v python3 >/dev/null && score=$((score+1))
+  command -v docker >/dev/null && score=$((score+1))
+  command -v curl >/dev/null && score=$((score+1))
+  [[ -d "${HOME}/projects" ]] && score=$((score+1))
+  command -v claude >/dev/null && score=$((score+1))
+  command -v codex >/dev/null && score=$((score+1))
+  [[ -f "${HOME}/.cursor/mcp.json" || -f "${HOME}/.config/m1lab/mcp/mcp.json" ]] && score=$((score+1))
+  (systemctl is-active --quiet sshd 2>/dev/null || systemctl is-active --quiet ssh 2>/dev/null) && score=$((score+1))
+
+  info "Score: $score / $total"
+  if [[ "$score" -ge 8 ]]; then
+    ok "Sí — puedes crear proyectos, instalar deps y correr agentes."
+  elif [[ "$score" -ge 5 ]]; then
+    warn "Casi — corre: m1lab install claude codex mcp-kit && m1lab workspace"
+  else
+    err "Falta base — sudo ./install.sh --phase linux-agent"
+  fi
+  cmd_status
+}
+
+# --- main ---
+SUB="${1:-help}"
+shift || true
+
+case "$SUB" in
+  help|-h|--help) usage ;;
+  list) cmd_list ;;
+  status) cmd_status ;;
+  doctor) cmd_doctor ;;
+  install) cmd_install "$@" ;;
+  get|need|necesito|pide) cmd_get "$@" ;;
+  mcp) cmd_mcp "$@" ;;
+  workspace|ws) cmd_workspace "$@" ;;
+  ready) cmd_ready ;;
+  *) die "Comando desconocido: $SUB (m1lab help)" ;;
+esac

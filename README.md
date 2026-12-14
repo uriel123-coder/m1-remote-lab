@@ -32,20 +32,29 @@ chmod +x install.sh
 
 Elige **Fedora Asahi Remix Minimal/Server**.
 
-### 2) Ya en Linux → lab completo
+### 2) Ya en Linux → lab listo para crear lo que sea
 
 ```bash
 export SSH_PUBLIC_KEY="$(cat /ruta/id_ed25519.pub)"
 # opcional: export TS_AUTHKEY=tskey-auth-...
 
-sudo -E ./install.sh --phase linux-full
+sudo -E ./install.sh --phase linux-agent
 ```
 
-Eso instala, en orden:
+Eso instala:
 
-**Core:** base → SSH → Docker → Tailscale → devtools → low-RAM → always-on  
+**Core:** SSH → Docker → Tailscale → low-RAM → always-on → insomnia  
+**VPS:** Cockpit → fail2ban → Portainer  
+**Agentes:** Claude Code → Codex → gh → MCP kit → CLI **`m1lab`**
 
-**Full extra:** insomnia → Cockpit/fail2ban/mosh → Portainer → verify  
+Después, en la Mac:
+
+```bash
+m1lab doctor
+m1lab get "necesito ffmpeg"     # instala lo que pidas
+m1lab workspace mi-app
+claude                          # o codex / Cursor Remote
+```  
 
 ### 3) Escritorio liviano (opcional)
 
@@ -69,13 +78,15 @@ Cursor → Remote-SSH → `m1-lab`.
 
 ```bash
 ./install.sh --list
+./install.sh --phase linux-agent    # TODO listo (recomendado)
+./install.sh --phase linux-full     # sin CLIs de agentes
 ./install.sh --phase linux          # solo core
-./install.sh --phase linux-full     # core + VPS + insomnia
-./install.sh --step insomnia
-./install.sh --step portainer
 ./install.sh --step coolify         # PaaS (pide más RAM)
+m1lab doctor | get "…" | install … | mcp init | workspace …
 m1lab-insomnia on|off|status
 ```
+
+Guía “listo para todo”: [`docs/LISTO-PARA-TODO.md`](docs/LISTO-PARA-TODO.md)
 
 ---
 

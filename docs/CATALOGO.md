@@ -2,6 +2,15 @@
 
 Curado para labs remotos (Mac M1 / laptops → servidores). Prioriza proyectos **activos**, útiles y con buena comunidad.
 
+**Instalación en el lab:** casi todo de abajo se pone con:
+
+```bash
+m1lab install <id>
+m1lab get "necesito …"
+```
+
+Ver también [`LISTO-PARA-TODO.md`](LISTO-PARA-TODO.md).
+
 ## Escritorios con pantalla y poca RAM
 
 | Opción | Idle aprox. | Con pantalla | Notas |

@@ -16,7 +16,7 @@
   vars:
     m1lab_repo: "{{ lookup('env', 'M1LAB_REPO') | default('https://github.com/example/m1-remote-lab.git', true) }}"
     m1lab_dir: /opt/m1-remote-lab
-    m1lab_phase: linux-full
+    m1lab_phase: linux-agent
     m1lab_user: "{{ ansible_user }}"
 
   tasks:
