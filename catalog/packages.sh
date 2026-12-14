@@ -50,6 +50,8 @@ coolify         Coolify PaaS
 insomnia        m1lab-insomnia
 cockpit         Cockpit admin UI
 fail2ban        fail2ban
+ollama          Ollama (IA local open source)
+ollama-models   Pull modelos livianos 8GB (llama3.2:1b, qwen2.5:1.5b)
 EOF
 }
 
@@ -374,3 +376,18 @@ install_insomnia() {
 
 install_cockpit() { _pkg_install cockpit || true; systemctl enable --now cockpit.socket 2>/dev/null || true; }
 install_fail2ban() { _pkg_install fail2ban; systemctl enable --now fail2ban 2>/dev/null || true; }
+
+install_ollama() {
+  bash "$(_repo_root)/scripts/linux/27-ollama.sh"
+}
+
+install_ollama-models() {
+  if ! command -v ollama >/dev/null 2>&1; then
+    install_ollama
+  fi
+  local m
+  for m in llama3.2:1b qwen2.5:1.5b gemma2:2b; do
+    echo "pull $m"
+    ollama pull "$m" || true
+  done
+}

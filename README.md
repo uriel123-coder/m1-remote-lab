@@ -135,14 +135,30 @@ Guía: [`docs/FLEET.md`](docs/FLEET.md)
 
 | Doc | Contenido |
 |-----|-----------|
+| [`docs/GITHUB-Y-USO.md`](docs/GITHUB-Y-USO.md) | Subir a GitHub, instalar, usar |
+| [`docs/USAR-DESDE-OTRA-MAC.md`](docs/USAR-DESDE-OTRA-MAC.md) | Entrar desde otra Mac |
+| [`docs/LINUX-ELEGIDO.md`](docs/LINUX-ELEGIDO.md) | Por qué Fedora Asahi Minimal |
+| [`docs/IA-OPENSOURCE.md`](docs/IA-OPENSOURCE.md) | Ollama + modelos open source (8 GB) |
+| [`docs/CONECTAR.md`](docs/CONECTAR.md) | Tailscale + Cursor/Termius/etc. |
 | [`docs/GUIA-RAPIDA.md`](docs/GUIA-RAPIDA.md) | De cero a SSH |
-| [`docs/CATALOGO.md`](docs/CATALOGO.md) | Tools mantenidas (DE, insomnia, PaaS, VPN…) |
+| [`docs/LISTO-PARA-TODO.md`](docs/LISTO-PARA-TODO.md) | CLI m1lab |
+| [`docs/VPS-SHELL.md`](docs/VPS-SHELL.md) | Auto-aceptar / sudo |
+| [`docs/CATALOGO.md`](docs/CATALOGO.md) | Tools mantenidas |
 | [`docs/DESKTOP-LOW-RAM.md`](docs/DESKTOP-LOW-RAM.md) | XFCE / LXQt / Sway |
 | [`docs/INSOMNIO.md`](docs/INSOMNIO.md) | Tapa cerrada |
 | [`docs/FLEET.md`](docs/FLEET.md) | Multi-máquina |
 | [`docs/ASAHI.md`](docs/ASAHI.md) | Notas Asahi M1 |
 | [`docs/CURSOR-CLAUDE-CODEX.md`](docs/CURSOR-CLAUDE-CODEX.md) | Clientes remotos |
 | [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) | Fallos comunes |
+
+### IA open source en el lab
+
+```bash
+m1lab install ollama
+ollama run llama3.2:1b
+```
+
+Modelos recomendados en 8 GB: `llama3.2:1b`, `qwen2.5:1.5b`, `gemma2:2b` — ver [`docs/IA-OPENSOURCE.md`](docs/IA-OPENSOURCE.md).
 
 ---
 

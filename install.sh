@@ -100,6 +100,7 @@ Linux extras:
   mcp          scripts/linux/24-mcp-kit.sh
   workspace    scripts/linux/25-workspace-ready.sh
   vps-shell    scripts/linux/26-vps-shell.sh
+  ollama       scripts/linux/27-ollama.sh
 
 Cliente (tu PC):
   client-ssh   scripts/client/setup-ssh-config.sh
@@ -206,7 +207,7 @@ run_named_step() {
   local name="$1"
   # Pasos de sistema → root
   case "$name" in
-    base|ssh|docker|tailscale|devtools|lowram|always-on|verify|desktop|insomnia|vps|coolify|portainer|agent-clis|mcp|workspace|vps-shell)
+    base|ssh|docker|tailscale|devtools|lowram|always-on|verify|desktop|insomnia|vps|coolify|portainer|agent-clis|mcp|workspace|vps-shell|ollama)
       if [[ "$(detect_os)" == "linux" && "${EUID:-$(id -u)}" -ne 0 ]]; then
         sudo_reexec --step "$name"
       fi
@@ -233,6 +234,7 @@ run_named_step() {
     mcp)        run_step "$ROOT/scripts/linux/24-mcp-kit.sh" ;;
     workspace)  run_step "$ROOT/scripts/linux/25-workspace-ready.sh" ;;
     vps-shell)  run_step "$ROOT/scripts/linux/26-vps-shell.sh" ;;
+    ollama)     run_step "$ROOT/scripts/linux/27-ollama.sh" ;;
     client-ssh) run_step "$ROOT/scripts/client/setup-ssh-config.sh" ;;
     conn-info)  run_step "$ROOT/scripts/client/print-connection-info.sh" ;;
     *) die "Paso desconocido: $name (usa --list)" ;;
