@@ -2,18 +2,25 @@
 
 ## 1) Subir el proyecto a GitHub
 
-Este chat empezó como **proyecto nuevo**. Para tenerlo en tu GitHub:
+Este chat empezó como **proyecto nuevo** (el código ya está pusheado al branch `main`).
 
-1. En la UI de Grok Build / Cursor, usa el botón **Create repo** (crea el repo y enlaza este código).
-2. Elige nombre (ej. `m1-remote-lab`) y visibilidad.
-3. Cuando exista, clonas desde cualquier Mac:
+1. En Cursor / Grok Build pulsa **Create repo**.
+2. Nombre recomendado: **`m1-remote-lab`** (público o privado).
+3. Cuenta GitHub conectada: **uriel123-coder**
+4. URL esperada:
+
+```text
+https://github.com/uriel123-coder/m1-remote-lab
+```
+
+5. En cualquier Mac:
 
 ```bash
-git clone https://github.com/TU_USUARIO/m1-remote-lab.git
+git clone https://github.com/uriel123-coder/m1-remote-lab.git
 cd m1-remote-lab
 ```
 
-Si ya tienes el repo, solo `git pull` para actualizar.
+Si eliges otro nombre al crear el repo, cambia la URL del clone.
 
 ---
 
