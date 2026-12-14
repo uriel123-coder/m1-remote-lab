@@ -47,6 +47,7 @@ Uso:
   m1lab sh                     # abre shell con entorno VPS noninteractive
   m1lab vps                    # verifica modo VPS shell
   m1lab move <origen> <dest>   # mueve/copia con sudo si hace falta
+  m1lab connect                # tarjeta: cómo entrar desde Cursor/Termius/etc.
   m1lab help
 
 Ejemplos:
@@ -399,6 +400,12 @@ cmd_move() {
   fi
 }
 
+cmd_connect() {
+  local script="$ROOT/scripts/client/print-connection-info.sh"
+  [[ -f "$script" ]] || die "No está print-connection-info.sh"
+  bash "$script"
+}
+
 # --- main ---
 SUB="${1:-help}"
 shift || true
@@ -418,5 +425,6 @@ case "$SUB" in
   sh|shell) cmd_sh ;;
   vps) cmd_vps ;;
   move|mv) cmd_move "$@" ;;
+  connect|conectar|how|apps) cmd_connect ;;
   *) die "Comando desconocido: $SUB (m1lab help)" ;;
 esac

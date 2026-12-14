@@ -91,6 +91,16 @@ m1lab-insomnia on|off|status
 
 Guía “listo para todo”: [`docs/LISTO-PARA-TODO.md`](docs/LISTO-PARA-TODO.md)
 
+### Después del install (importante)
+
+Los scripts se corren **una vez**. Luego la Mac **sigue prendida** como VPS:
+
+1. **Tailscale** en tu PC (misma cuenta) → ves la IP `100.x.x.x`
+2. En tu PC: `setup-ssh-config.sh` → `ssh m1-lab`
+3. En **Cursor** (Remote-SSH), **Termius**, Claude, Codex, SFTP… usas ese mismo host
+
+Tarjeta completa: `m1lab connect` · guía [`docs/CONECTAR.md`](docs/CONECTAR.md)
+
 ---
 
 ## Insomnio (tapa cerrada)

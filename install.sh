@@ -177,7 +177,11 @@ phase_linux_agent() {
   info "En la Mac:  m1lab vps && m1lab doctor"
   info "Instalar lo que pida:  m1lab get \"…\"   |   m1lab run <cmd>"
   info "Mover cosas:  m1lab move origen destino"
-  info "Docs: docs/VPS-SHELL.md · docs/LISTO-PARA-TODO.md"
+  echo
+  ok "Install terminado — la Mac YA es el servidor (no tienes que reinstalar cada día)."
+  info "Cómo ENTRAR desde Cursor / Termius / Claude:  m1lab connect"
+  info "Docs: docs/CONECTAR.md · docs/VPS-SHELL.md"
+  bash "$ROOT/scripts/client/print-connection-info.sh" || true
 }
 
 phase_desktop() {

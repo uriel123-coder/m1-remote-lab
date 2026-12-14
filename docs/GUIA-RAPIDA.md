@@ -47,17 +47,23 @@ sudo M1LAB_DESKTOP=xfce ./install.sh --phase desktop
 
 Anota la **IP Tailscale** (`100.x.x.x`).
 
-### En tu PC
+### En tu PC (esto es el día a día — el install ya no se repite)
 
-1. Instala [Tailscale](https://tailscale.com/download) e inicia sesión (misma cuenta).
-2. Corre el helper del cliente (desde una copia del repo):
+1. Instala **[Tailscale](https://tailscale.com/download)** e inicia sesión (misma cuenta que la Mac).
+2. Configura SSH una vez:
 
 ```bash
 M1LAB_HOST=100.x.x.x M1LAB_USER=<tu-usuario> ./scripts/client/setup-ssh-config.sh
 ssh m1-lab
 ```
 
-3. En Cursor: **Remote-SSH → m1-lab**.
+3. Entra desde la app que quieras:
+   - **Cursor** → Remote-SSH → `m1-lab`
+   - **Termius** / Warp → host `100.x` + tu llave
+   - **Claude / Codex** → `ssh m1-lab` y listo
+
+En la Mac, cuando quieras ver la tarjeta otra vez: `m1lab connect`  
+Guía: [`CONECTAR.md`](CONECTAR.md)
 
 ---
 
