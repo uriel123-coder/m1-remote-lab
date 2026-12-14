@@ -221,6 +221,7 @@ cmd_get() {
   echo "$text" | grep -Eq 'sqlite' && want+=(sqlite)
   echo "$text" | grep -Eq 'docker.compose|compose' && want+=(docker-compose)
   echo "$text" | grep -Eq 'node|nodejs' && want+=(nodejs-lts)
+  echo "$text" | grep -Eq 'ollama|modelo|llm|ia local|open.?source' && want+=(ollama)
 
   # apt:palabra suelta si dice "apt install X"
   local apt_pkg
