@@ -1,0 +1,17 @@
+.DS_Store
+*.swp
+*~
+.env
+.env.*
+!.env.example
+*.pem
+id_rsa
+id_rsa.pub
+id_ed25519
+id_ed25519.pub
+*.key
+.m1-remote-lab/
+**/done.*
+*.log
+.idea/
+.vscode/

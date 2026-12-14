@@ -1,0 +1,68 @@
+# Guía rápida — Mac M1 → lab remoto
+
+## Objetivo
+
+Tu Mac M1 vieja queda **siempre prendida**, con **Linux liviano**, y desde tu PC entras con:
+
+```bash
+ssh m1-lab
+```
+
+…igual que si fuera un VPS. Cursor, Claude Code y Codex se conectan por ese mismo SSH.
+
+---
+
+## Camino recomendado (Asahi + Tailscale)
+
+### Día 1 — frente a la Mac
+
+1. Enchufa la Mac a corriente y a Internet.
+2. Backup (Time Machine o copia de lo importante).
+3. Copia este repo a la Mac.
+4. Corre:
+
+```bash
+chmod +x install.sh scripts/**/*.sh
+./install.sh --phase asahi
+```
+
+5. En el instalador Asahi:
+   - Elige **Fedora Asahi Remix** Minimal/Server
+   - Deja ~60–100 GB si quieres conservar macOS; o casi todo el disco si ya no la usas
+6. Reinicia eligiendo el volumen Asahi (botón de power sostenido → opciones de arranque).
+
+### Día 1 (cont.) — ya en Linux
+
+```bash
+sudo -E SSH_PUBLIC_KEY="$(cat /ruta/id_ed25519.pub)" ./install.sh --phase linux
+```
+
+Anota la **IP Tailscale** que imprime el script (`100.x.x.x`).
+
+### En tu PC
+
+1. Instala [Tailscale](https://tailscale.com/download) e inicia sesión (misma cuenta).
+2. Corre el helper del cliente (desde una copia del repo):
+
+```bash
+M1LAB_HOST=100.x.x.x M1LAB_USER=<tu-usuario> ./scripts/client/setup-ssh-config.sh
+ssh m1-lab
+```
+
+3. En Cursor: **Remote-SSH → m1-lab**.
+
+---
+
+## Checklist “siempre prendida”
+
+- [ ] Cable de corriente permanente
+- [ ] `./install.sh --step always-on` ya corrido
+- [ ] Tailscale conectado en Mac y en tu PC
+- [ ] Router no apaga puertos Ethernet por ahorro (si usas cable)
+- [ ] (Opcional) UPS barato si se va la luz seguido
+
+---
+
+## Si algo falla
+
+Ver [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md).

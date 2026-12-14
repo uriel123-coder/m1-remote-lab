@@ -1,0 +1,17 @@
+# Copia este bloque a ~/.ssh/config en TU computadora (cliente)
+# o corre: ./scripts/client/setup-ssh-config.sh
+
+Host m1-lab
+  HostName 100.x.x.x
+  User lab
+  IdentityFile ~/.ssh/id_ed25519
+  IdentitiesOnly yes
+  ServerAliveInterval 30
+  ServerAliveCountMax 6
+  ForwardAgent yes
+
+# Variante solo LAN (misma Wi‑Fi / Ethernet)
+# Host m1-lab-lan
+#   HostName 192.168.1.50
+#   User lab
+#   IdentityFile ~/.ssh/id_ed25519
