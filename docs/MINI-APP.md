@@ -1,34 +1,36 @@
-# M1Lab — app **nativa** macOS (AppKit / Swift)
+# M1 Control + M1 Server
 
-Es una **app de Mac real** compilada con Swift (sin tkinter, sin navegador).  
-Si viste error **código 134**, era el crash de tkinter: ya está corregido en v3.1.
+Dos apps distintas (mismo instalador, rol fijo):
 
-## Qué puedes hacer
+| Mac | Rol | App | Aspecto |
+|-----|-----|-----|---------|
+| Lab / Air Intel | `lab` | **M1 Server** | Clara, coral — deja el servidor listo |
+| Tu Mac de trabajo | `client` | **M1 Control** | Oscura, teal — entra y controla el lab |
 
-### Modo Cliente (tu Mac)
-- Terminal SSH / pantalla / las dos  
-- **Bloquear**, **dormir**, **reiniciar**, **apagar** el lab (por SSH)  
-- Varios hosts / aparatos  
-- Tailscale, copiar ssh, invitar gente  
+## Lab (servidor)
 
-### Modo Lab (la Mac servidor)
-- Ver IPs / Tailscale  
-- Abrir Compartir, always-on  
-- Bloquear / dormir / reiniciar / apagar **esta** Mac  
-- Invitar más personas y aparatos  
-
-## Instalar
-
-**Cliente:**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/apps/M1Lab/install-app.sh | M1LAB_ROLE=client M1LAB_HOST=192.168.0.230 M1LAB_USER=urielnakach bash
+export M1LAB_ROLE=lab
+rm -rf ~/Applications/"M1 Server.app" ~/Applications/"M1 Control.app" ~/Applications/M1Lab.app /tmp/m1lab-src
+git clone --depth 1 https://github.com/uriel123-coder/m1-remote-lab.git /tmp/m1lab-src
+bash /tmp/m1lab-src/apps/M1Lab/install-app.sh
+open ~/Applications/"M1 Server.app"
 ```
 
-**Lab:**
+En la app: Tailscale, Compartir, No dormir, copiar datos, invitar.
+
+## Cliente (tu Mac)
+
+Copia la IP Tailscale del lab (botón “Copiar datos” en M1 Server) y luego:
+
 ```bash
-curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/apps/M1Lab/install-app.sh | M1LAB_ROLE=lab bash
+export M1LAB_ROLE=client
+export M1LAB_HOST=100.x.x.x
+export M1LAB_USER=urielnakach
+rm -rf ~/Applications/"M1 Server.app" ~/Applications/"M1 Control.app" ~/Applications/M1Lab.app /tmp/m1lab-src
+git clone --depth 1 https://github.com/uriel123-coder/m1-remote-lab.git /tmp/m1lab-src
+bash /tmp/m1lab-src/apps/M1Lab/install-app.sh
+open ~/Applications/"M1 Control.app"
 ```
 
-Si reinicio/apague remoto pide sudo: se abre Terminal para poner la contraseña del lab.
-
-Más gente: [INVITAR.md](./INVITAR.md)
+En la app: SSH, pantalla, hosts, bloquear/reiniciar/apagar el lab.

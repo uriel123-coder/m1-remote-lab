@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
-# Anti-caché: siempre clona git y corre install-app.sh local (3.2 sin Swift/tkinter).
+# Instala M1 Server (lab) o M1 Control (client) según M1LAB_ROLE.
 set -euo pipefail
-export M1LAB_ROLE="${M1LAB_ROLE:-lab}"
+if [[ -z "${M1LAB_ROLE:-}" ]]; then
+  echo "Define el rol antes:"
+  echo "  export M1LAB_ROLE=lab      # Mac servidor"
+  echo "  export M1LAB_ROLE=client   # Mac de trabajo"
+  exit 1
+fi
 export M1LAB_HOST="${M1LAB_HOST:-192.168.0.230}"
 export M1LAB_USER="${M1LAB_USER:-${USER:-urielnakach}}"
 TMP="$(mktemp -d)"

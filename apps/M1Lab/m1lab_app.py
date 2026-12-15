@@ -22,7 +22,7 @@ UI = ROOT / "ui"
 CFG_DIR = Path.home() / ".m1lab"
 CFG_FILE = CFG_DIR / "ui.json"
 LOG = CFG_DIR / "app.log"
-VERSION = "3.2.0-html"
+VERSION = "3.3.0-dual"
 
 
 def log(msg: str) -> None:
@@ -53,19 +53,29 @@ def pbcopy(text: str) -> None:
 
 def load_cfg() -> dict:
     CFG_DIR.mkdir(parents=True, exist_ok=True)
-    if CFG_FILE.exists():
-        try:
-            return json.loads(CFG_FILE.read_text())
-        except Exception:
-            pass
-    role = os.environ.get("M1LAB_ROLE", "lab")
+    # El rol de la instalación (env) manda: cada Mac queda fija
+    env_role = os.environ.get("M1LAB_ROLE", "")
     host = os.environ.get("M1LAB_HOST", "192.168.0.230")
     user = os.environ.get("M1LAB_USER", os.environ.get("USER", "urielnakach"))
     cfg = {
-        "role": role if role in ("client", "lab") else "lab",
+        "role": "lab",
         "active": 0,
         "hosts": [{"name": "lab", "host": host, "user": user}],
     }
+    if CFG_FILE.exists():
+        try:
+            loaded = json.loads(CFG_FILE.read_text())
+            if isinstance(loaded, dict):
+                cfg.update(loaded)
+        except Exception:
+            pass
+    if env_role in ("client", "lab"):
+        cfg["role"] = env_role
+    elif cfg.get("role") not in ("client", "lab"):
+        cfg["role"] = "lab"
+    # Hosts: si hay env host, asegura el primero
+    if not cfg.get("hosts"):
+        cfg["hosts"] = [{"name": "lab", "host": host, "user": user}]
     save_cfg(cfg)
     return cfg
 
