@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Instala M1 Control (client) o M1 Server (lab) — dos apps distintas.
+# Instala app de ESCRITORIO nativa (AppKit + WKWebView). Sin Swift, sin tkinter, sin Safari.
 set -euo pipefail
 
 ROLE="${M1LAB_ROLE:-}"
@@ -7,23 +7,14 @@ HOST="${M1LAB_HOST:-192.168.0.230}"
 USER_NAME="${M1LAB_USER:-${USER:-urielnakach}}"
 APP_DIR="${M1LAB_APP_DIR:-$HOME/Applications}"
 REPO="https://github.com/uriel123-coder/m1-remote-lab.git"
-VERSION="3.3.0-dual"
+VERSION="3.4.0-desktop"
 
 if [[ "$ROLE" != "client" && "$ROLE" != "lab" ]]; then
   echo ""
-  echo "Falta el rol. Elige UNO:"
-  echo ""
-  echo "  # En el LAB (Mac servidor / Air Intel):"
-  echo "  export M1LAB_ROLE=lab"
-  echo ""
-  echo "  # En tu Mac de trabajo (cliente):"
-  echo "  export M1LAB_ROLE=client"
-  echo "  export M1LAB_HOST=100.x.x.x   # IP Tailscale del lab"
-  echo "  export M1LAB_USER=urielnakach"
-  echo ""
-  echo "Luego:"
-  echo "  bash /ruta/a/install-app.sh"
-  echo ""
+  echo "Define el rol:"
+  echo "  export M1LAB_ROLE=lab       # Mac servidor → M1 Server.app"
+  echo "  export M1LAB_ROLE=client    # Mac trabajo  → M1 Control.app"
+  echo "  export M1LAB_HOST=100.x.x.x # (solo client) IP Tailscale del lab"
   exit 1
 fi
 
@@ -42,21 +33,33 @@ fi
 echo ""
 echo "╔════════════════════════════════════════════╗"
 echo "║  $APP_NAME  $VERSION"
-echo "║  rol fijo: $ROLE  ·  sin tkinter/swift     ║"
+echo "║  App de escritorio nativa (clang+WebKit)   ║"
+echo "║  rol fijo: $ROLE                           ║"
 echo "╚════════════════════════════════════════════╝"
 echo ""
 
+command -v clang >/dev/null || { echo "✗ Falta clang (xcode-select --install)"; exit 1; }
 /usr/bin/python3 -c "import http.server" >/dev/null
 
 TMP="$(mktemp -d)"
 echo "→ Clonando repo…"
 git clone --depth 1 --branch main "$REPO" "$TMP/src"
 SRC="$TMP/src/apps/M1Lab"
+test -f "$SRC/M1Lab.m"
 test -f "$SRC/m1lab_app.py"
 test -f "$SRC/ui/index.html"
 echo "✓  Fuentes OK"
 
-# Limpia installs viejas de ambos nombres
+echo "→ Compilando binario nativo (clang, ~5–20s)…"
+clang -fobjc-arc \
+  -framework Cocoa -framework WebKit \
+  -mmacosx-version-min=11.0 \
+  -O2 \
+  -o "$TMP/$EXEC_NAME" \
+  "$SRC/M1Lab.m"
+echo "✓  clang OK: $TMP/$EXEC_NAME"
+
+# Limpia installs previas
 rm -rf \
   "$HOME/Applications/M1Lab.app" \
   "/Applications/M1Lab.app" \
@@ -68,26 +71,20 @@ rm -rf \
 
 APP="$APP_DIR/$APP_FILE"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/ui"
+# Binario Mach-O nativo = ejecutable real del .app (Dock + icono)
+cp "$TMP/$EXEC_NAME" "$APP/Contents/MacOS/$EXEC_NAME"
+chmod +x "$APP/Contents/MacOS/$EXEC_NAME"
 cp "$SRC/m1lab_app.py" "$APP/Contents/Resources/"
 cp -R "$SRC/ui/." "$APP/Contents/Resources/ui/"
 echo "$VERSION-$ROLE" >"$APP/Contents/Resources/VERSION"
-
-cat >"$APP/Contents/MacOS/$EXEC_NAME" <<EOF
-#!/bin/bash
-export M1LAB_ROLE="$ROLE"
-export M1LAB_HOST="$HOST"
-export M1LAB_USER="$USER_NAME"
-DIR="\$(cd "\$(dirname "\$0")" && pwd)"
-RES="\$DIR/../Resources"
-mkdir -p "\$HOME/.m1lab"
-# Rol fijado en esta instalación (no se mezcla con la otra Mac)
-printf '{"role":"%s","active":0,"hosts":[{"name":"lab","host":"%s","user":"%s"}]}\\n' \
-  "$ROLE" "$HOST" "$USER_NAME" > "\$HOME/.m1lab/ui.json"
-cd "\$RES"
-exec /usr/bin/python3 -u "\$RES/m1lab_app.py" >>"\$HOME/.m1lab/app.log" 2>&1
+# Rol/host fijados en la instalación (la app nativa los lee)
+cat >"$APP/Contents/Resources/launch.env" <<EOF
+M1LAB_ROLE=$ROLE
+M1LAB_HOST=$HOST
+M1LAB_USER=$USER_NAME
 EOF
-chmod +x "$APP/Contents/MacOS/$EXEC_NAME"
 
+# Icono Dock
 if [[ -f "$APP/Contents/Resources/ui/assets/icon.jpg" ]] && command -v sips >/dev/null; then
   ICONSET="$TMP/icon.iconset"
   mkdir -p "$ICONSET"
@@ -97,7 +94,6 @@ if [[ -f "$APP/Contents/Resources/ui/assets/icon.jpg" ]] && command -v sips >/de
   done
   iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns" 2>/dev/null || true
 fi
-
 ICON_KEY=""
 [[ -f "$APP/Contents/Resources/AppIcon.icns" ]] && ICON_KEY='<key>CFBundleIconFile</key><string>AppIcon</string>'
 
@@ -109,12 +105,14 @@ cat >"$APP/Contents/Info.plist" <<EOF
   <key>CFBundleName</key><string>$APP_NAME</string>
   <key>CFBundleDisplayName</key><string>$APP_NAME</string>
   <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
-  <key>CFBundleVersion</key><string>3.3.0</string>
-  <key>CFBundleShortVersionString</key><string>3.3.0</string>
+  <key>CFBundleVersion</key><string>3.4.0</string>
+  <key>CFBundleShortVersionString</key><string>3.4.0</string>
   <key>CFBundleExecutable</key><string>$EXEC_NAME</string>
   <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>LSMinimumSystemVersion</key><string>11.0</string>
   <key>NSHighResolutionCapable</key><true/>
+  <key>NSPrincipalClass</key><string>NSApplication</string>
   $ICON_KEY
 </dict>
 </plist>
@@ -126,24 +124,22 @@ cat >"$HOME/.m1lab/ui.json" <<EOF
 EOF
 
 xattr -dr com.apple.quarantine "$APP" 2>/dev/null || true
-/usr/bin/python3 -m py_compile "$APP/Contents/Resources/m1lab_app.py"
+
+# Verificación: el binario existe y es Mach-O
+file "$APP/Contents/MacOS/$EXEC_NAME" | grep -qi 'Mach-O' || {
+  echo "✗ El binario nativo no es Mach-O"
+  exit 1
+}
 
 echo ""
 echo "✓  Instalado: $APP"
-echo "✓  Nombre:    $APP_NAME"
-echo "✓  Rol fijo:  $ROLE"
-echo ""
-if [[ "$ROLE" == "lab" ]]; then
-  echo "  Esta Mac = SERVIDOR (M1 Server)"
-  echo "  En la OTRA Mac instala con M1LAB_ROLE=client"
-else
-  echo "  Esta Mac = CLIENTE (M1 Control)"
-  echo "  Host del lab: $USER_NAME@$HOST"
-fi
+echo "✓  Tipo:      app de escritorio nativa (ventana propia + icono Dock)"
+echo "✓  Rol:       $ROLE"
+echo "  NO abre Safari: la UI vive dentro de la ventana de $APP_NAME"
 echo ""
 
 open "$APP" 2>/dev/null || true
-sleep 1
-[[ -f "$HOME/.m1lab/app.log" ]] && tail -8 "$HOME/.m1lab/app.log" || true
+sleep 2
+[[ -f "$HOME/.m1lab/app.log" ]] && tail -10 "$HOME/.m1lab/app.log" || true
 rm -rf "$TMP"
-echo "Listo. Si no abre: open \"$APP\" && cat ~/.m1lab/app.log"
+echo "Listo."

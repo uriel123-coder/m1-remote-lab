@@ -1,13 +1,15 @@
-# M1 Control + M1 Server
+# M1 Control / M1 Server — app de escritorio
 
-Dos apps distintas (mismo instalador, rol fijo):
+App **nativa de macOS** (ventana propia + icono en el Dock).  
+No abre Safari: la interfaz se muestra dentro de la app (AppKit + WKWebView).  
+Se compila con `clang` (sin Swift, sin tkinter).
 
 | Mac | Rol | App | Aspecto |
 |-----|-----|-----|---------|
-| Lab / Air Intel | `lab` | **M1 Server** | Clara, coral — deja el servidor listo |
-| Tu Mac de trabajo | `client` | **M1 Control** | Oscura, teal — entra y controla el lab |
+| Lab | `lab` | **M1 Server** | Clara / coral — servidor |
+| Trabajo | `client` | **M1 Control** | Oscura / teal — control remoto |
 
-## Lab (servidor)
+## Lab
 
 ```bash
 export M1LAB_ROLE=lab
@@ -17,11 +19,7 @@ bash /tmp/m1lab-src/apps/M1Lab/install-app.sh
 open ~/Applications/"M1 Server.app"
 ```
 
-En la app: Tailscale, Compartir, No dormir, copiar datos, invitar.
-
-## Cliente (tu Mac)
-
-Copia la IP Tailscale del lab (botón “Copiar datos” en M1 Server) y luego:
+## Cliente (otra Mac)
 
 ```bash
 export M1LAB_ROLE=client
@@ -33,4 +31,4 @@ bash /tmp/m1lab-src/apps/M1Lab/install-app.sh
 open ~/Applications/"M1 Control.app"
 ```
 
-En la app: SSH, pantalla, hosts, bloquear/reiniciar/apagar el lab.
+Si falla: `cat ~/.m1lab/app.log ~/.m1lab/server.log`

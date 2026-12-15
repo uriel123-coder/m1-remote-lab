@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-M1Lab 3.2 — sin tkinter, sin Swift.
-Servidor HTTP local + UI HTML. El proceso se mantiene vivo (no crash 134).
+M1Lab motor HTTP — usado por la app nativa de escritorio (WKWebView).
+Sin tkinter. Con --serve-only no abre el navegador (la app nativa carga la UI).
 """
 from __future__ import annotations
 
@@ -12,7 +12,6 @@ import subprocess
 import sys
 import threading
 import time
-import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
@@ -21,8 +20,9 @@ ROOT = Path(__file__).resolve().parent
 UI = ROOT / "ui"
 CFG_DIR = Path.home() / ".m1lab"
 CFG_FILE = CFG_DIR / "ui.json"
+PORT_FILE = CFG_DIR / "port"
 LOG = CFG_DIR / "app.log"
-VERSION = "3.3.0-dual"
+VERSION = "3.4.0-desktop"
 
 
 def log(msg: str) -> None:
@@ -344,7 +344,8 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    log(f"=== M1Lab {VERSION} start ===")
+    serve_only = "--serve-only" in sys.argv
+    log(f"=== M1Lab {VERSION} start serve_only={serve_only} ===")
     if not (UI / "index.html").exists():
         log(f"FATAL: no UI at {UI}")
         sys.exit(1)
@@ -353,18 +354,25 @@ def main() -> None:
     sock.bind(("127.0.0.1", 0))
     port = sock.getsockname()[1]
     sock.close()
+    CFG_DIR.mkdir(parents=True, exist_ok=True)
+    PORT_FILE.write_text(str(port))
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{port}/"
     log(f"UI {url}")
-    # Abrir UI (Safari/Chrome default) — sin tkinter
-    run(["open", url])
-    # Mantener vivo el .app
+    # Solo abrir navegador si NO hay app nativa envolviendo
+    if not serve_only:
+        run(["open", url])
     try:
         while True:
             time.sleep(3600)
     except KeyboardInterrupt:
         pass
+    finally:
+        try:
+            PORT_FILE.unlink(missing_ok=True)
+        except Exception:
+            pass
 
 
 if __name__ == "__main__":
