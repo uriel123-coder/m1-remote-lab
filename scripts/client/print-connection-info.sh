@@ -1,78 +1,83 @@
 #!/usr/bin/env bash
-# Imprime la “tarjeta de conexión” para TODAS las apps.
-# Corre en el LAB (después del install). Los scripts ya terminaron;
-# esto solo te dice cómo ENTRAR desde tu PC.
+# Al terminar el install en la Mac M1 (VPS), imprime UN bloque listo para
+# copiar y pegar en TU OTRA Mac.
 set -euo pipefail
 # shellcheck source=../lib/detect.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)/detect.sh"
-
-header "Después del install — la Mac YA es el servidor"
-
-info "Los scripts de instalación ya no hacen falta cada día."
-info "La Mac queda prendida (sshd + Tailscale + insomnia) esperando que ENTRES."
 
 USER_GUESS="${SUDO_USER:-$(whoami)}"
 if [[ "$USER_GUESS" == "root" && -f "${M1LAB_STATE_DIR:-$HOME/.m1-remote-lab}/ssh_user" ]]; then
   USER_GUESS="$(cat "${M1LAB_STATE_DIR:-$HOME/.m1-remote-lab}/ssh_user")"
 fi
-# También /root state when install ran as root
 if [[ "$USER_GUESS" == "root" && -f /root/.m1-remote-lab/ssh_user ]]; then
   USER_GUESS="$(cat /root/.m1-remote-lab/ssh_user)"
 fi
 
 LAN_IP="$(hostname -I 2>/dev/null | awk '{print $1}' || true)"
 TS_IP="$(tailscale ip -4 2>/dev/null || true)"
-HOST="$(hostname 2>/dev/null || echo m1-lab)"
+HOST="$(hostname 2>/dev/null || echo m1lab)"
 BEST="${TS_IP:-${LAN_IP:-IP_AQUI}}"
 
-echo
-ok "Hostname: $HOST"
-ok "Usuario:  $USER_GUESS"
-[[ -n "$LAN_IP" ]] && ok "IP LAN:      $LAN_IP"
-[[ -n "$TS_IP" ]]  && ok "IP Tailscale: $TS_IP  ← usa esta en las apps"
-[[ -z "$TS_IP" ]]  && warn "Sin Tailscale aún: en la Mac corre 'sudo tailscale up --ssh'"
+# Guardar para m1lab connect
+ensure_state_dir
+{
+  echo "hostname=$HOST"
+  echo "user=$USER_GUESS"
+  echo "tailscale=${TS_IP:-}"
+  echo "lan=${LAN_IP:-}"
+  echo "best=$BEST"
+} >"${M1LAB_STATE_DIR:-$HOME/.m1-remote-lab}/connection.env" 2>/dev/null || true
+if [[ "${EUID:-$(id -u)}" -eq 0 ]]; then
+  mkdir -p /etc/m1-remote-lab
+  {
+    echo "hostname=$HOST"
+    echo "user=$USER_GUESS"
+    echo "tailscale=${TS_IP:-}"
+    echo "lan=${LAN_IP:-}"
+    echo "best=$BEST"
+  } >/etc/m1-remote-lab/connection.env
+fi
 
 cat <<EOF
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-1) En TU PC — instala Tailscale (misma cuenta) y SSH config
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+╔══════════════════════════════════════════════════════════╗
+║  ESTA Mac M1 YA ES EL VPS (servidor)                     ║
+║  Hostname: ${HOST}
+║  Usuario:  ${USER_GUESS}
+║  IP LAN:   ${LAN_IP:-?}
+║  Tailscale:${TS_IP:- (abre Tailscale / sudo tailscale up --ssh)}
+╚══════════════════════════════════════════════════════════╝
 
-  # App: https://tailscale.com/download
-  M1LAB_HOST=${BEST} M1LAB_USER=${USER_GUESS} ./scripts/client/setup-ssh-config.sh
-  ssh m1-lab
+NO instales nada más aquí cada día. Déjala enchufada.
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-2) Pegar en cualquier app SSH
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+COPIA TODO EL BLOQUE DE ABAJO → pégalo en TU OTRA Mac
+(la que usas tú, NO esta M1)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  Host / IP : ${BEST}
-  Usuario   : ${USER_GUESS}
-  Puerto    : 22
-  Auth      : llave ~/.ssh/id_ed25519  (o la que usaste)
+# 1) Tailscale en esta Mac de trabajo (misma cuenta que el lab):
+#    https://tailscale.com/download/mac
+#
+# 2) Pega esto en Terminal:
 
-  Apps típicas:
-    • Cursor          → Remote-SSH → m1-lab
-    • Termius         → New Host → IP + user + llave
-    • Warp / Prompt   → SSH m1-lab
-    • VS Code         → Remote-SSH → m1-lab
-    • Claude / Codex  → ssh m1-lab  luego claude|codex
-    • FileZilla/SFTP  → mismo host/user/llave
-    • Cockpit web     → https://${BEST}:9090
-    • Portainer       → ssh -L 9443:127.0.0.1:9443 m1-lab
-                        luego https://127.0.0.1:9443
+curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/cliente-bootstrap.sh | M1LAB_HOST=${BEST} M1LAB_USER=${USER_GUESS} bash
 
-~/.ssh/config (si lo quieres a mano):
+ssh m1-lab
 
-Host m1-lab
-  HostName ${BEST}
-  User ${USER_GUESS}
-  IdentityFile ~/.ssh/id_ed25519
-  IdentitiesOnly yes
-  ServerAliveInterval 30
-  ForwardAgent yes
+# 3) Cursor → Remote-SSH → Connect to Host → m1-lab
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Guía completa: docs/CONECTAR.md
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Datos para cualquier app SSH (Termius, Warp, etc.):
+  Host = ${BEST}
+  User = ${USER_GUESS}
+  Port = 22
+  Auth = llave ~/.ssh/id_ed25519
+  Cockpit = https://${BEST}:9090
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 EOF
+
+if [[ -z "$TS_IP" ]]; then
+  warn "Aún no hay IP Tailscale. En ESTA Mac M1 corre: sudo tailscale up --ssh"
+  warn "Luego: m1lab connect   (para regenerar el bloque con la IP 100.x)"
+fi
