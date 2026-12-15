@@ -77,11 +77,11 @@ echo ""
 echo "→ 4/4  CLIs opcionales (Claude / Codex) si hay npm…"
 if command -v npm >/dev/null 2>&1; then
   set +e
-  npm install -g @anthropic-ai/claude-code @openai/codex
+  # El .pkg de Node instala en /usr/local → hace falta sudo para -g
+  sudo npm install -g @anthropic-ai/claude-code @openai/codex
   set -e
 else
-  warn "Sin npm aún — después de instalar Node, abre una terminal nueva y:"
-  warn "  npm install -g @anthropic-ai/claude-code @openai/codex"
+  warn "Sin npm aún — luego: sudo npm install -g @anthropic-ai/claude-code @openai/codex"
 fi
 
 # Docker Desktop es pesado en 8 GB: lo dejamos opcional, sin brew
