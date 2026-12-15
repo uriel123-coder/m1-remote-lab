@@ -70,8 +70,11 @@ export M1LAB_ROLE="$ROLE"
 export M1LAB_HOST="$HOST"
 export M1LAB_USER="$USER_NAME"
 DIR="\$(cd "\$(dirname "\$0")" && pwd)"
-cd "\$DIR/../Resources"
-exec /usr/bin/python3 "\$DIR/../Resources/m1lab_app.py"
+RES="\$DIR/../Resources"
+cd "\$RES"
+# Log de arranque (si se cierra, mira ~/.m1lab/app.log)
+mkdir -p "\$HOME/.m1lab"
+exec /usr/bin/python3 -u "\$RES/m1lab_app.py" >>"\$HOME/.m1lab/app.log" 2>&1
 EOF
 chmod +x "$APP/Contents/MacOS/M1Lab"
 

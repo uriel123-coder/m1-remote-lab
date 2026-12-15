@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-M1Lab — app premium (UI web local + API).
-Sirve la interfaz y ejecuta acciones nativas en macOS.
+M1Lab — app premium estable (servidor local + ventana nativa keep-alive).
+La ventana nativa evita que macOS cierre el proceso al abrir el panel web.
 """
 from __future__ import annotations
 
@@ -12,16 +12,40 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parent
-UI = ROOT / "ui"
+UI_CANDIDATES = [
+    ROOT / "ui",
+    ROOT / "Resources" / "ui",
+    Path(getattr(sys, "_MEIPASS", ROOT)) / "ui",  # type: ignore[arg-type]
+]
 CONFIG_DIR = Path.home() / ".m1lab"
 CONFIG_FILE = CONFIG_DIR / "ui.json"
+LOG_FILE = CONFIG_DIR / "app.log"
 PORT_FILE = CONFIG_DIR / "ui.port"
+
+
+def log(msg: str) -> None:
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    line = f"{time.strftime('%Y-%m-%d %H:%M:%S')} {msg}\n"
+    try:
+        with LOG_FILE.open("a", encoding="utf-8") as f:
+            f.write(line)
+    except Exception:
+        pass
+    print(msg, flush=True)
+
+
+def find_ui() -> Path:
+    for p in UI_CANDIDATES:
+        if (p / "index.html").exists():
+            return p
+    raise FileNotFoundError("No se encontró ui/index.html")
 
 
 def run(cmd: list[str], timeout: int = 20) -> tuple[int, str]:
@@ -44,12 +68,21 @@ def load_config() -> dict:
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
     if CONFIG_FILE.exists():
         try:
-            return json.loads(CONFIG_FILE.read_text())
+            cfg = json.loads(CONFIG_FILE.read_text())
+            if not cfg.get("hosts"):
+                cfg["hosts"] = [
+                    {
+                        "name": "lab",
+                        "host": os.environ.get("M1LAB_HOST", "192.168.0.230"),
+                        "user": os.environ.get("M1LAB_USER", os.environ.get("USER", "user")),
+                    }
+                ]
+            return cfg
         except Exception:
             pass
     role = os.environ.get("M1LAB_ROLE", "client")
     host = os.environ.get("M1LAB_HOST", "192.168.0.230")
-    user = os.environ.get("M1LAB_USER", "urielnakach")
+    user = os.environ.get("M1LAB_USER", os.environ.get("USER", "urielnakach"))
     cfg = {
         "role": role if role in ("client", "lab") else "client",
         "active": 0,
@@ -103,10 +136,10 @@ def port_open(host: str, port: int, timeout: float = 1.8) -> bool:
 
 
 def remote_login_guess() -> bool:
-    code, out = run(["systemsetup", "-getremotelogin"])
+    _, out = run(["systemsetup", "-getremotelogin"])
     if "On" in out:
         return True
-    code, out = run(["sudo", "-n", "systemsetup", "-getremotelogin"])
+    _, out = run(["sudo", "-n", "systemsetup", "-getremotelogin"])
     return "On" in out
 
 
@@ -135,7 +168,7 @@ def do_action(name: str, cfg: dict) -> dict:
         return {"message": "Abriendo pantalla…"}
     if name == "both":
         run(["open", f"vnc://{user}@{host}"])
-        time.sleep(0.5)
+        time.sleep(0.45)
         open_terminal_ssh(user, host)
         return {"message": "Pantalla + Terminal"}
     if name == "tailscale":
@@ -162,7 +195,7 @@ def do_action(name: str, cfg: dict) -> dict:
                 'tell application "Terminal" to activate',
             ]
         )
-        return {"message": "Aplicando always-on en Terminal…"}
+        return {"message": "Always-on en Terminal…"}
     if name == "copy-ssh":
         cmd = f"ssh {user}@{host}"
         pbcopy(cmd)
@@ -175,17 +208,33 @@ def do_action(name: str, cfg: dict) -> dict:
         block = (
             f"Usuario: {me}\nLAN: {', '.join(ips)}\nTailscale: {ts or '(login)'}\n"
             f"SSH: ssh {me}@{best}\nPantalla: open vnc://{me}@{best}\n"
+            f"Invitar más gente: misma red Tailscale + Remote Login ON\n"
         )
         pbcopy(block)
         return {"message": "Datos copiados", "clipboard": block}
+    if name == "invite":
+        script = (
+            "curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/"
+            "main/scripts/macos/08-invitar-acceso.sh | bash"
+        )
+        run(
+            [
+                "osascript",
+                "-e",
+                f'tell application "Terminal" to do script "{script}"',
+                "-e",
+                'tell application "Terminal" to activate',
+            ]
+        )
+        return {"message": "Guía para invitar personas…"}
     return {"message": f"Acción desconocida: {name}"}
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "M1Lab/2.0"
+    ui_dir: Path = Path(".")
 
-    def log_message(self, fmt: str, *args) -> None:  # quieter
-        pass
+    def log_message(self, fmt: str, *args) -> None:
+        log("HTTP " + (fmt % args))
 
     def _json(self, code: int, obj: dict | list) -> None:
         raw = json.dumps(obj).encode("utf-8")
@@ -201,13 +250,6 @@ class Handler(BaseHTTPRequestHandler):
         if n <= 0:
             return {}
         return json.loads(self.rfile.read(n).decode("utf-8"))
-
-    def do_OPTIONS(self) -> None:
-        self.send_response(204)
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET,POST,OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
-        self.end_headers()
 
     def do_GET(self) -> None:
         path = urlparse(self.path).path
@@ -236,13 +278,12 @@ class Handler(BaseHTTPRequestHandler):
                 payload["vnc_ok"] = port_open(host, 5900) if host else False
             return self._json(200, payload)
 
-        # static UI
         rel = path.lstrip("/") or "index.html"
         if ".." in rel:
             self.send_error(400)
             return
-        file_path = UI / rel
-        if not file_path.exists() or not file_path.is_file():
+        file_path = self.ui_dir / rel
+        if not file_path.exists():
             self.send_error(404)
             return
         data = file_path.read_bytes()
@@ -269,14 +310,12 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         body = self._read_json()
         cfg = load_config()
-
         if path == "/api/role":
             role = body.get("role")
             if role in ("client", "lab"):
                 cfg["role"] = role
                 save_config(cfg)
             return self._json(200, {"ok": True, "role": cfg.get("role")})
-
         if path == "/api/hosts":
             cfg.setdefault("hosts", []).append(
                 {
@@ -287,16 +326,12 @@ class Handler(BaseHTTPRequestHandler):
             )
             save_config(cfg)
             return self._json(200, cfg)
-
         if path == "/api/hosts/active":
             cfg["active"] = int(body.get("index") or 0)
             save_config(cfg)
             return self._json(200, cfg)
-
         if path == "/api/action":
-            result = do_action(str(body.get("action") or ""), cfg)
-            return self._json(200, result)
-
+            return self._json(200, do_action(str(body.get("action") or ""), cfg))
         self.send_error(404)
 
 
@@ -309,55 +344,118 @@ def free_port() -> int:
 
 
 def open_ui(url: str) -> None:
-    # Chrome/Edge app mode si existen; si no, navegador default
-    chrome = Path("/Applications/Google Chrome.app")
-    edge = Path("/Applications/Microsoft Edge.app")
-    if chrome.exists():
-        subprocess.Popen(
-            [
-                "open",
-                "-na",
-                "Google Chrome",
-                "--args",
-                f"--app={url}",
-                "--new-window",
-            ]
-        )
-        return
-    if edge.exists():
-        subprocess.Popen(
-            [
-                "open",
-                "-na",
-                "Microsoft Edge",
-                "--args",
-                f"--app={url}",
-            ]
-        )
-        return
-    # Safari no tiene --app fiable; abrir normal
-    webbrowser.open(url)
+    # Lo más estable en macOS: `open` nativo (no depende de Chrome)
+    code, out = run(["open", url])
+    if code != 0:
+        log(f"open falló: {out}; usando webbrowser")
+        webbrowser.open(url)
+
+
+def start_server(ui_dir: Path) -> tuple[ThreadingHTTPServer, str]:
+    port = free_port()
+    PORT_FILE.write_text(str(port))
+    Handler.ui_dir = ui_dir
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    url = f"http://127.0.0.1:{port}/"
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server, url
+
+
+def run_native_shell(url: str) -> None:
+    """Ventana nativa mínima: mantiene vivo el .app en macOS."""
+    try:
+        import tkinter as tk
+    except Exception as e:
+        log(f"tkinter no disponible ({e}); keep-alive por sleep")
+        open_ui(url)
+        while True:
+            time.sleep(3600)
+
+    root = tk.Tk()
+    root.title("M1Lab")
+    root.geometry("360x210")
+    root.configure(bg="#f4f1ec")
+    root.resizable(False, False)
+
+    tk.Label(
+        root,
+        text="M1Lab",
+        fg="#243247",
+        bg="#f4f1ec",
+        font=("Helvetica", 22, "bold"),
+    ).pack(pady=(22, 4))
+    tk.Label(
+        root,
+        text="El panel está activo.\nNo cierres esta ventana.",
+        fg="#5c6578",
+        bg="#f4f1ec",
+        font=("Helvetica", 12),
+        justify="center",
+    ).pack()
+
+    def reopen() -> None:
+        open_ui(url)
+
+    btn = tk.Button(
+        root,
+        text="Abrir panel premium",
+        command=reopen,
+        bg="#FF6A3D",
+        fg="#ffffff",
+        activebackground="#e8552a",
+        activeforeground="#ffffff",
+        relief="flat",
+        padx=16,
+        pady=10,
+        font=("Helvetica", 12, "bold"),
+        cursor="hand2",
+    )
+    btn.pack(pady=18)
+
+    tk.Label(
+        root,
+        text=url,
+        fg="#8a93a3",
+        bg="#f4f1ec",
+        font=("Menlo", 9),
+    ).pack()
+
+    root.after(350, reopen)
+
+    def on_close() -> None:
+        log("Usuario cerró la ventana keep-alive — saliendo")
+        root.destroy()
+
+    root.protocol("WM_DELETE_WINDOW", on_close)
+    root.mainloop()
 
 
 def main() -> None:
-    if not UI.exists():
-        print("Falta carpeta ui/", file=sys.stderr)
-        sys.exit(1)
-    load_config()
-    port = free_port()
-    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-    PORT_FILE.write_text(str(port))
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    url = f"http://127.0.0.1:{port}/"
-    print(f"M1Lab UI → {url}")
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    time.sleep(0.25)
-    open_ui(url)
     try:
-        while True:
-            time.sleep(3600)
-    except KeyboardInterrupt:
-        pass
+        CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+        log("=== M1Lab start ===")
+        ui = find_ui()
+        log(f"UI: {ui}")
+        load_config()
+        _server, url = start_server(ui)
+        log(f"Serving {url}")
+        run_native_shell(url)
+    except Exception:
+        log(traceback.format_exc())
+        # Último recurso: no salir en silencio
+        try:
+            import tkinter as tk
+            from tkinter import messagebox
+
+            r = tk.Tk()
+            r.withdraw()
+            messagebox.showerror(
+                "M1Lab",
+                f"No pudo iniciar.\nRevisa ~/.m1lab/app.log\n\n{traceback.format_exc()[-500:]}",
+            )
+        except Exception:
+            pass
+        sys.exit(1)
 
 
 if __name__ == "__main__":

@@ -30,7 +30,15 @@ curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/a
 curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/apps/M1Lab/install-app.sh | M1LAB_ROLE=lab bash
 ```
 
-Guía: https://github.com/uriel123-coder/m1-remote-lab/blob/main/docs/MINI-APP.md
+Guía app: https://github.com/uriel123-coder/m1-remote-lab/blob/main/docs/MINI-APP.md  
+
+**Invitar a más personas** (en el lab):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/scripts/macos/08-invitar-acceso.sh | bash
+```
+
+https://github.com/uriel123-coder/m1-remote-lab/blob/main/docs/INVITAR.md
 
 ## En tu otra Mac — el bloque que te salió
 

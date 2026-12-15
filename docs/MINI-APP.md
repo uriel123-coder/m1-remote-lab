@@ -1,4 +1,6 @@
-# M1Lab — app visual premium
+# M1Lab — app visual premium (estilo Tailscale+)
+
+Si la app **se cerraba sola** en el lab: ya quedó corregido (ventana keep-alive + logs en `~/.m1lab/app.log`). Reinstala con los comandos de abajo.
 
 Panel con **marca, logo, botones grandes** y dos modos:
 
