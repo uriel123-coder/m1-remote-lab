@@ -81,6 +81,18 @@
             <span class="label">Copiar comando ssh<span><small>Al portapapeles</small></span></span>
             <span class="chev">⎘</span>
           </button>
+          <button class="btn" data-action="lock-remote">
+            <span class="label">Bloquear lab<span><small>Pantalla remota</small></span></span>
+            <span class="chev">🔒</span>
+          </button>
+          <button class="btn" data-action="restart-remote">
+            <span class="label">Reiniciar lab<span><small>Pide sudo en Terminal</small></span></span>
+            <span class="chev">↺</span>
+          </button>
+          <button class="btn" data-action="halt-remote">
+            <span class="label">Apagar lab<span><small>Pide sudo en Terminal</small></span></span>
+            <span class="chev">⏻</span>
+          </button>
         </div>
       </section>
     </div>
@@ -123,6 +135,18 @@
             <span class="label">Invitar a más personas<span><small>Tailscale + SSH + pantalla</small></span></span>
             <span class="chev">＋</span>
           </button>
+          <button class="btn" data-action="lock-local">
+            <span class="label">Bloquear esta Mac</span>
+            <span class="chev">🔒</span>
+          </button>
+          <button class="btn" data-action="restart-local">
+            <span class="label">Reiniciar esta Mac</span>
+            <span class="chev">↺</span>
+          </button>
+          <button class="btn" data-action="halt-local">
+            <span class="label">Apagar esta Mac</span>
+            <span class="chev">⏻</span>
+          </button>
           <button class="btn" data-action="refresh">
             <span class="label">Actualizar estado</span>
             <span class="chev">↻</span>
@@ -131,7 +155,7 @@
       </section>
     </div>
 
-    <p class="footer">M1Lab · lab remoto premium · SSH + pantalla</p>
+    <p class="footer" id="footer">M1Lab 3.2 · panel local · sin tkinter / sin Swift</p>
   </main>
 
   <div class="toast" id="toast" role="status"></div>

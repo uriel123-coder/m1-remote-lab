@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Instala M1Lab.app nativa AppKit (Swift). Sin tkinter (evita crash 134).
+# M1Lab 3.2 — .app sin Swift ni tkinter (evita crash 134 y error de SDK).
 set -euo pipefail
 
 ROLE="${M1LAB_ROLE:-lab}"
@@ -7,79 +7,60 @@ HOST="${M1LAB_HOST:-192.168.0.230}"
 USER_NAME="${M1LAB_USER:-${USER:-urielnakach}}"
 APP_DIR="${M1LAB_APP_DIR:-$HOME/Applications}"
 REPO="https://github.com/uriel123-coder/m1-remote-lab.git"
-VERSION="3.1.0-appkit"
+VERSION="3.2.0-html"
 
 echo ""
 echo "╔════════════════════════════════════════════╗"
-echo "║  M1Lab nativa AppKit  $VERSION             ║"
-echo "║  rol: $ROLE   (sin tkinter)                ║"
+echo "║  M1Lab $VERSION                            ║"
+echo "║  rol: $ROLE  ·  sin tkinter · sin swiftc   ║"
 echo "╚════════════════════════════════════════════╝"
 echo ""
 
-if [[ -n "${SSH_CONNECTION:-}${SSH_CLIENT:-}" ]]; then
-  echo "⚠  Estás por SSH. Instala/abre esto con Compartir pantalla en el lab."
-fi
-
-need_cmd() { command -v "$1" >/dev/null 2>&1 || return 1; }
-
-if ! need_cmd swiftc; then
-  echo "✗  No hay swiftc. Instala Command Line Tools:"
-  echo "   xcode-select --install"
-  echo "   (espera a que termine) y vuelve a correr este instalador."
-  xcode-select --install 2>/dev/null || true
-  exit 1
-fi
-echo "✓  swiftc OK: $(swiftc --version 2>/dev/null | head -1)"
+/usr/bin/python3 -c "import http.server" >/dev/null
 
 TMP="$(mktemp -d)"
 echo "→ Clonando repo…"
-git clone --depth 1 --branch main "$REPO" "$TMP/src" 2>/dev/null \
-  || git clone --depth 1 "$REPO" "$TMP/src"
-
-SWIFT="$TMP/src/apps/M1Lab/M1Lab.swift"
-[[ -f "$SWIFT" ]] || { echo "✗  Falta M1Lab.swift"; exit 1; }
+git clone --depth 1 --branch main "$REPO" "$TMP/src"
+SRC="$TMP/src/apps/M1Lab"
+test -f "$SRC/m1lab_app.py"
+test -f "$SRC/ui/index.html"
+grep -q '3.2.0-html' "$SRC/m1lab_app.py" || grep -q 'sin tkinter, sin Swift' "$SRC/m1lab_app.py"
+echo "✓  Fuentes OK"
 
 rm -rf "$HOME/Applications/M1Lab.app" "/Applications/M1Lab.app" 2>/dev/null || true
-mkdir -p "$APP_DIR"
 APP="$APP_DIR/M1Lab.app"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-
-echo "→ Compilando app nativa (30–90s)…"
-# SDK macOS
-SDK="$(xcrun --sdk macosx --show-sdk-path 2>/dev/null || true)"
-if [[ -n "$SDK" ]]; then
-  swiftc -O -sdk "$SDK" \
-    -framework AppKit -framework Foundation \
-    -o "$APP/Contents/MacOS/M1Lab.bin" \
-    "$SWIFT" 2>"$TMP/build.log" || {
-      echo "✗  Compilación falló. Log:"
-      cat "$TMP/build.log"
-      exit 1
-    }
-else
-  swiftc -O \
-    -framework AppKit -framework Foundation \
-    -o "$APP/Contents/MacOS/M1Lab.bin" \
-    "$SWIFT" 2>"$TMP/build.log" || {
-      echo "✗  Compilación falló. Log:"
-      cat "$TMP/build.log"
-      exit 1
-    }
-fi
-chmod +x "$APP/Contents/MacOS/M1Lab.bin"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/ui"
+cp "$SRC/m1lab_app.py" "$APP/Contents/Resources/"
+cp -R "$SRC/ui/." "$APP/Contents/Resources/ui/"
 echo "$VERSION" >"$APP/Contents/Resources/VERSION"
 
-# Launcher con variables de entorno
 cat >"$APP/Contents/MacOS/M1Lab" <<EOF
 #!/bin/bash
 export M1LAB_ROLE="$ROLE"
 export M1LAB_HOST="$HOST"
 export M1LAB_USER="$USER_NAME"
 DIR="\$(cd "\$(dirname "\$0")" && pwd)"
+RES="\$DIR/../Resources"
 mkdir -p "\$HOME/.m1lab"
-exec "\$DIR/M1Lab.bin" >>"\$HOME/.m1lab/app.log" 2>&1
+cd "\$RES"
+# NO usar tkinter. Solo HTTP + open.
+exec /usr/bin/python3 -u "\$RES/m1lab_app.py" >>"\$HOME/.m1lab/app.log" 2>&1
 EOF
 chmod +x "$APP/Contents/MacOS/M1Lab"
+
+# Icono si hay sips
+if [[ -f "$APP/Contents/Resources/ui/assets/icon.jpg" ]] && command -v sips >/dev/null; then
+  ICONSET="$TMP/M1Lab.iconset"
+  mkdir -p "$ICONSET"
+  for sz in 16 32 128 256 512; do
+    sips -z $sz $sz "$APP/Contents/Resources/ui/assets/icon.jpg" --out "$ICONSET/icon_${sz}x${sz}.png" >/dev/null 2>&1 || true
+    sips -z $((sz*2)) $((sz*2)) "$APP/Contents/Resources/ui/assets/icon.jpg" --out "$ICONSET/icon_${sz}x${sz}@2x.png" >/dev/null 2>&1 || true
+  done
+  iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns" 2>/dev/null || true
+fi
+
+ICON_KEY=""
+[[ -f "$APP/Contents/Resources/AppIcon.icns" ]] && ICON_KEY='<key>CFBundleIconFile</key><string>AppIcon</string>'
 
 cat >"$APP/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -88,13 +69,14 @@ cat >"$APP/Contents/Info.plist" <<EOF
 <dict>
   <key>CFBundleName</key><string>M1Lab</string>
   <key>CFBundleDisplayName</key><string>M1Lab</string>
-  <key>CFBundleIdentifier</key><string>com.m1lab.appkit</string>
-  <key>CFBundleVersion</key><string>3.1.0</string>
-  <key>CFBundleShortVersionString</key><string>3.1.0</string>
+  <key>CFBundleIdentifier</key><string>com.m1lab.panel32</string>
+  <key>CFBundleVersion</key><string>3.2.0</string>
+  <key>CFBundleShortVersionString</key><string>3.2.0</string>
   <key>CFBundleExecutable</key><string>M1Lab</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>LSMinimumSystemVersion</key><string>11.0</string>
   <key>NSHighResolutionCapable</key><true/>
+  $ICON_KEY
 </dict>
 </plist>
 EOF
@@ -105,18 +87,22 @@ cat >"$HOME/.m1lab/ui.json" <<EOF
 EOF
 
 xattr -dr com.apple.quarantine "$APP" 2>/dev/null || true
+/usr/bin/python3 -m py_compile "$APP/Contents/Resources/m1lab_app.py"
 
 echo ""
 echo "✓  Instalado: $APP"
 echo "✓  Versión:   $VERSION"
+echo "  Debe abrir el panel en el navegador (Safari/Chrome)."
+echo "  NO debe pedir tkinter ni swiftc."
 echo ""
 
-if [[ -n "${SSH_CONNECTION:-}${SSH_CLIENT:-}" ]]; then
-  echo "Abre en la pantalla del lab:"
-  echo "  open \"$APP\""
-else
-  open "$APP" || true
+# Preferir abrir con GUI session
+open "$APP" 2>/dev/null || true
+# También abrir UI directo por si el .app tarda
+sleep 1
+if [[ -f "$HOME/.m1lab/app.log" ]]; then
+  tail -5 "$HOME/.m1lab/app.log" || true
 fi
-open "$APP_DIR" 2>/dev/null || true
+
 rm -rf "$TMP"
-echo "Si falla: cat ~/.m1lab/app.log"
+echo "Listo. Si no ves ventana: open $APP && cat ~/.m1lab/app.log"
