@@ -3,6 +3,9 @@
 Tu MacBook Air con **Intel + chip T2** (2018/2019) **sí puede correr Linux**.  
 Lo que **no** sirve es **Asahi** (eso es solo M1/M2/…).
 
+**¿Sin USB y con pantalla?** → [LINUX-CON-PANTALLA-SIN-USB.md](./LINUX-CON-PANTALLA-SIN-USB.md) (VM con UTM).  
+Esto de abajo es Linux **en el disco** (mejor para VPS always-on; pide USB una vez).
+
 Usamos **Ubuntu con parches T2** del proyecto [t2linux](https://t2linux.org/)  
 ([T2-Ubuntu](https://github.com/t2linux/T2-Ubuntu)).
 

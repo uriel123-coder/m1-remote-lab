@@ -25,13 +25,19 @@ ssh m1-lab
 ## Si el chip dice Intel (no M1)
 
 Asahi **no** sirve. El `bootstrap.sh` deja lab SSH en macOS **ya**.  
-Para **Linux de verdad** en esa Mac (Ubuntu T2):
+**Linux + pantalla sin USB** (VM UTM):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/scripts/macos/06-linux-vm-sin-usb.sh | bash
+```
+
+**Linux en el disco** (Ubuntu T2, sí pide USB una vez):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/scripts/macos/05-preparar-linux-intel.sh | bash
 ```
 
-Guía: https://github.com/uriel123-coder/m1-remote-lab/blob/main/docs/LINUX-EN-INTEL.md
+Guías: [sin USB](https://github.com/uriel123-coder/m1-remote-lab/blob/main/docs/LINUX-CON-PANTALLA-SIN-USB.md) · [en disco](https://github.com/uriel123-coder/m1-remote-lab/blob/main/docs/LINUX-EN-INTEL.md)
 
 ## Si no aparece el menú de discos / Asahi
 
