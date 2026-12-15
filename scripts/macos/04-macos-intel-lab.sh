@@ -38,32 +38,94 @@ fi
 USER_NAME="$(whoami)"
 
 echo ""
-echo "→ Paso 2/5: Homebrew (puede tardar varios minutos; verás texto)…"
-if ! command -v brew >/dev/null 2>&1; then
-  info "Instalando Homebrew por primera vez…"
+echo "→ Paso 2/5: Homebrew (puede tardar; a veces pide instalar ‘Command Line Tools’)…"
+
+ensure_brew() {
+  # PATH típico Intel + Apple Silicon
+  export PATH="/usr/local/bin:/opt/homebrew/bin:$PATH"
+  if [[ -x /usr/local/bin/brew ]]; then
+    eval "$(/usr/local/bin/brew shellenv)"
+    return 0
+  fi
+  if [[ -x /opt/homebrew/bin/brew ]]; then
+    eval "$(/opt/homebrew/bin/brew shellenv)"
+    return 0
+  fi
+  command -v brew >/dev/null 2>&1
+}
+
+# Command Line Tools (sin esto brew casi siempre falla en Macs “limpias”)
+if ! xcode-select -p >/dev/null 2>&1; then
+  warn "No hay Xcode Command Line Tools. Abriendo el instalador de Apple…"
+  warn "Cuando termine esa ventana, VUELVE a correr el mismo bootstrap."
+  xcode-select --install 2>/dev/null || true
+  open "https://developer.apple.com/download/all/" 2>/dev/null || true
+  cat <<'EOF'
+
+╔══════════════════════════════════════════════════════════╗
+║  1) Instala “Command Line Tools” (ventana de Apple)      ║
+║  2) Cuando acabe, pega OTRA VEZ:                         ║
+║     bash /tmp/m1lab.sh                                   ║
+║     (o vuelve a descargar el bootstrap)                  ║
+╚══════════════════════════════════════════════════════════╝
+
+EOF
+  exit 0
+fi
+
+if ! ensure_brew; then
+  info "Instalando Homebrew (oficial)…"
   set +e
+  # Mostrar salida: el usuario debe ver progreso / errores reales
   NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
   BREW_RC=$?
   set -e
-  if [[ $BREW_RC -ne 0 ]]; then
-    warn "Instalador Homebrew código $BREW_RC. Si brew no existe, instálalo de https://brew.sh"
-  fi
-fi
-if [[ -x /usr/local/bin/brew ]]; then
-  eval "$(/usr/local/bin/brew shellenv)"
-elif [[ -x /opt/homebrew/bin/brew ]]; then
-  eval "$(/opt/homebrew/bin/brew shellenv)"
-fi
-if command -v brew >/dev/null 2>&1; then
-  ok "brew: $(command -v brew)"
-else
-  die "No hay brew en el PATH. Abre una terminal nueva o instala desde https://brew.sh y vuelve a correr el bootstrap."
+  info "Instalador Homebrew terminó con código $BREW_RC"
 fi
 
+# Reintentar localizar brew tras la instalación
+export PATH="/usr/local/bin:/opt/homebrew/bin:$PATH"
+if [[ -x /usr/local/Homebrew/bin/brew ]]; then
+  # Algunas instalaciones Intel dejan el binario aquí
+  export PATH="/usr/local/Homebrew/bin:$PATH"
+fi
+if [[ -x /usr/local/bin/brew ]]; then
+  eval "$(/usr/local/bin/brew shellenv)" || true
+elif [[ -x /opt/homebrew/bin/brew ]]; then
+  eval "$(/opt/homebrew/bin/brew shellenv)" || true
+fi
+
+if ! ensure_brew; then
+  echo ""
+  err "Homebrew no quedó instalado (no aparece /usr/local/bin/brew)."
+  echo ""
+  echo "Haz ESTO en Terminal (copia bloque completo) y luego re-ejecuta el bootstrap:"
+  cat <<'EOF'
+
+# 1) Tools de Apple (si una ventana pide instalar, acepta y espera)
+xcode-select --install
+
+# 2) Instalar Homebrew a mano
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+
+# 3) Ponerlo en el PATH (Intel MacBook Air)
+echo 'eval "$(/usr/local/bin/brew shellenv)"' >> ~/.zprofile
+eval "$(/usr/local/bin/brew shellenv)"
+brew --version
+
+# 4) Seguir el lab
+curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/bootstrap.sh -o /tmp/m1lab.sh && bash /tmp/m1lab.sh
+
+EOF
+  exit 1
+fi
+
+ok "brew: $(command -v brew)  ($(brew --version 2>/dev/null | head -1))"
+
 BREW_ENV='eval "$(/usr/local/bin/brew shellenv)" 2>/dev/null || eval "$(/opt/homebrew/bin/brew shellenv)" 2>/dev/null || true'
-for rc in "$HOME/.zprofile" "$HOME/.bash_profile"; do
-  touch "$rc"
-  grep -q 'brew shellenv' "$rc" 2>/dev/null || echo "$BREW_ENV" >>"$rc"
+for rcfile in "$HOME/.zprofile" "$HOME/.bash_profile"; do
+  touch "$rcfile"
+  grep -q 'brew shellenv' "$rcfile" 2>/dev/null || echo "$BREW_ENV" >>"$rcfile"
 done
 
 echo ""
