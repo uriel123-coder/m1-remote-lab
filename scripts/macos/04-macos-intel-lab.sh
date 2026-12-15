@@ -141,5 +141,12 @@ mkdir -p "${M1LAB_STATE_DIR:-$HOME/.m1-remote-lab}"
   echo "best=$BEST"
 } >"${M1LAB_STATE_DIR:-$HOME/.m1-remote-lab}/connection.env"
 
+# Always-on + Tailscale al login
+set +e
+bash "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/07-always-on-tailscale.sh"
+set -e
+
 mark_done "macos-intel-lab"
 ok "Lab macOS Intel listo (sin Homebrew)."
+info "En tu OTRA Mac (lanzador terminal+pantalla):"
+info "  curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/cliente/instalar-lanzador.sh | M1LAB_HOST=${BEST} M1LAB_USER=${USER_NAME} bash"

@@ -16,6 +16,21 @@ Al final debe salir `RESULTADO (sin Homebrew)`. Guía: docs/SIN-HOMEBREW-INTEL.m
 
 macOS → Asahi → reinicia → **el mismo comando otra vez** → al final te sale un bloque para copiar.
 
+## Terminal + pantalla juntos
+
+Sí se pueden usar a la vez. Lanzador en tu Mac de trabajo:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/cliente/instalar-lanzador.sh | M1LAB_HOST=192.168.0.230 M1LAB_USER=urielnakach bash
+```
+
+En el lab (que no duerma + Tailscale al login):
+
+```bash
+ssh m1-lab
+curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/scripts/macos/07-always-on-tailscale.sh | bash
+```
+
 ## En tu otra Mac — el bloque que te salió
 
 O este (cambia la IP):
