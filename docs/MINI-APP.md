@@ -1,34 +1,33 @@
-# M1Lab — app visual premium (estilo Tailscale+)
+# M1Lab — app **nativa** macOS (sin web)
 
-Si la app **se cerraba sola** en el lab: ya quedó corregido (ventana keep-alive + logs en `~/.m1lab/app.log`). Reinstala con los comandos de abajo.
+Es una **app de Mac real** (ventana propia). No abre Chrome/Safari.
 
-Panel con **marca, logo, botones grandes** y dos modos:
+## Qué puedes hacer
 
-| Mac | Instalación | Uso |
-|-----|-------------|-----|
-| **Trabajo (cliente)** | `M1LAB_ROLE=client` | SSH, pantalla, ambos, varios hosts |
-| **Lab (servidor)** | `M1LAB_ROLE=lab` | Tailscale, Compartir, no-dormir, copiar datos |
+### Modo Cliente (tu Mac)
+- Terminal SSH / pantalla / las dos  
+- **Bloquear**, **dormir**, **reiniciar**, **apagar** el lab (por SSH)  
+- Varios hosts / aparatos  
+- Tailscale, copiar ssh, invitar gente  
 
-Interfaz web local (look premium) empaquetada como **M1Lab.app**.
+### Modo Lab (la Mac servidor)
+- Ver IPs / Tailscale  
+- Abrir Compartir, always-on  
+- Bloquear / dormir / reiniciar / apagar **esta** Mac  
+- Invitar más personas y aparatos  
 
-## Cliente
+## Instalar
 
+**Cliente:**
 ```bash
 curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/apps/M1Lab/install-app.sh | M1LAB_ROLE=client M1LAB_HOST=192.168.0.230 M1LAB_USER=urielnakach bash
 ```
 
-## Lab
-
+**Lab:**
 ```bash
 curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/apps/M1Lab/install-app.sh | M1LAB_ROLE=lab bash
 ```
 
-Abre **M1Lab** (carpeta Aplicaciones). Si macOS avisa: clic derecho → Abrir.
+Si reinicio/apague remoto pide sudo: se abre Terminal para poner la contraseña del lab.
 
-## Qué verás
-
-- Logo / nombre **M1Lab**
-- Estado en vivo (SSH, VNC, Tailscale)
-- Botones principales: Terminal, Pantalla, Las dos
-- Hosts múltiples
-- En lab: always-on + ajustes de compartir
+Más gente: [INVITAR.md](./INVITAR.md)
