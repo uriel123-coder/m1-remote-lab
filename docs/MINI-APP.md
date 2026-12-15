@@ -1,6 +1,7 @@
-# M1Lab — app **nativa** macOS (sin web)
+# M1Lab — app **nativa** macOS (AppKit / Swift)
 
-Es una **app de Mac real** (ventana propia). No abre Chrome/Safari.
+Es una **app de Mac real** compilada con Swift (sin tkinter, sin navegador).  
+Si viste error **código 134**, era el crash de tkinter: ya está corregido en v3.1.
 
 ## Qué puedes hacer
 
