@@ -19,9 +19,11 @@ echo "║  (Mac M1 abandonada = servidor; tu otra Mac = cliente)   ║"
 echo "╚══════════════════════════════════════════════════════════╝"
 echo ""
 
-if [[ -f "$INSTALL_DIR/install.sh" ]]; then
+if [[ -f "$INSTALL_DIR/install.sh" && -d "$INSTALL_DIR/.git" ]]; then
   echo "→ Actualizando repo en $INSTALL_DIR …"
-  git -C "$INSTALL_DIR" pull --ff-only 2>/dev/null || true
+  git -C "$INSTALL_DIR" fetch --depth 1 origin main 2>/dev/null \
+    && git -C "$INSTALL_DIR" reset --hard origin/main 2>/dev/null \
+    || { echo "→ Reclonando (update falló)…"; rm -rf "$INSTALL_DIR"; git clone --depth 1 "$REPO_URL" "$INSTALL_DIR"; }
 else
   echo "→ Clonando $REPO_URL …"
   rm -rf "$INSTALL_DIR"

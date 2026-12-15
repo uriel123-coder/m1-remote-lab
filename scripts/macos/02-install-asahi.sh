@@ -8,7 +8,24 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)/detect.sh"
 header "Paso macOS: instalador Asahi Linux"
 
 [[ "$(detect_os)" == "macos" ]] || die "Este script solo corre en macOS."
-is_apple_silicon || die "Asahi Linux requiere Apple Silicon (M1/M2/…)."
+apple_chip_report
+if ! is_apple_silicon; then
+  cat <<'EOF' >&2
+
+No se detectó chip Apple Silicon (M1/M2/M3/M4) en ESTA Mac.
+
+Asahi solo corre en Apple Silicon. Comprueba:
+  • Estás en la Mac M1 abandonada (el VPS), no en otra Mac Intel
+  • En «Acerca de este Mac» debe decir chip Apple M1 (o M2/…)
+
+Si sí es M1 y ves este error, pega la salida de:
+  sysctl -n machdep.cpu.brand_string
+  sysctl -n hw.optional.arm64
+  uname -m
+
+EOF
+  die "Asahi Linux requiere Apple Silicon (M1/M2/…)."
+fi
 
 ensure_state_dir
 

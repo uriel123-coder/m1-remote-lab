@@ -14,6 +14,13 @@ detect_os() {
 detect_arch() {
   local m
   m="$(uname -m)"
+  # En macOS bajo Rosetta 2, uname -m dice x86_64 aunque el chip sea M1/M2/…
+  if [[ "$(uname -s)" == "Darwin" ]]; then
+    if [[ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" == "1" ]]; then
+      echo "arm64"
+      return 0
+    fi
+  fi
   case "$m" in
     arm64|aarch64) echo "arm64" ;;
     x86_64|amd64)  echo "x86_64" ;;
@@ -22,19 +29,34 @@ detect_arch() {
 }
 
 is_apple_silicon() {
-  [[ "$(detect_arch)" == "arm64" ]] || return 1
   if [[ "$(detect_os)" == "macos" ]]; then
-    return 0
+    # Fuente de verdad: el chip, no el proceso (Rosetta engaña a uname)
+    if [[ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" == "1" ]]; then
+      return 0
+    fi
+    case "$(sysctl -n machdep.cpu.brand_string 2>/dev/null || true)" in
+      *Apple*) return 0 ;;
+    esac
+    return 1
   fi
+  [[ "$(detect_arch)" == "arm64" ]] || return 1
   # Asahi / Linux en Apple Silicon
   if [[ -d /proc/device-tree/chosen ]] || grep -qi apple /proc/cpuinfo 2>/dev/null; then
     return 0
   fi
-  # Heurística: aarch64 + Asahi packages / apple-set-os
   if [[ -f /etc/asahi-release ]] || command -v asahi-diagnose >/dev/null 2>&1; then
     return 0
   fi
   return 1
+}
+
+apple_chip_report() {
+  if [[ "$(detect_os)" != "macos" ]]; then
+    return 0
+  fi
+  info "Chip:      $(sysctl -n machdep.cpu.brand_string 2>/dev/null || echo '?')"
+  info "uname -m:  $(uname -m)  (si dice x86_64 en M1, es Rosetta; ya lo corregimos)"
+  info "arm64 HW:  $(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)"
 }
 
 is_asahi() {
@@ -75,11 +97,13 @@ print_platform_report() {
   info "Hostname:  $(hostname 2>/dev/null || echo '?')"
   info "Distro:    $(detect_distro)"
   info "Pkg mgr:   $(detect_pkg_manager)"
+  apple_chip_report
   if is_apple_silicon; then
     ok "Apple Silicon / ARM64 detectado"
   else
     warn "No parece Apple Silicon"
   fi
+
   if is_asahi; then
     ok "Asahi Linux detectado"
   fi

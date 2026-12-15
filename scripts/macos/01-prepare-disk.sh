@@ -10,7 +10,12 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)/detect.sh"
 header "Paso macOS: preparar disco y checklist"
 
 [[ "$(detect_os)" == "macos" ]] || die "Este script solo corre en macOS."
-is_apple_silicon || warn "No se detectó Apple Silicon; Asahi requiere M1/M2/M3/M4."
+apple_chip_report
+if is_apple_silicon; then
+  ok "Apple Silicon detectado (válido para Asahi)."
+else
+  warn "No se detectó Apple Silicon; Asahi requiere M1/M2/M3/M4."
+fi
 
 ensure_state_dir
 skip_if_done "macos-prepare" && exit 0
