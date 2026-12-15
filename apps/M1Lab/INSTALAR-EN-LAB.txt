@@ -1,0 +1,23 @@
+INSTALAR M1Lab EN EL LAB (VPS Mac) — léeme
+
+IMPORTANTE:
+- Hay que instalarlo/abrir con la PANTALLA del lab (Compartir pantalla o sentado ahí).
+- Si solo estás por SSH, `open` a veces no muestra nada útil.
+
+1) Entra a la pantalla del lab (VNC).
+2) Abre Terminal EN EL LAB y pega TODO:
+
+rm -rf ~/Applications/M1Lab.app /Applications/M1Lab.app
+curl -fsSL "https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/apps/M1Lab/install-app.sh?$(date +%s)" -o /tmp/m1lab-install.sh
+bash /tmp/m1lab-install.sh
+# si no exportaste rol:
+# M1LAB_ROLE=lab bash /tmp/m1lab-install.sh
+
+Debe decir: "Código nativo OK" y "Versión: 3.0.1-native"
+
+3) Si no se abrió sola:
+open ~/Applications/M1Lab.app
+
+4) Si falla:
+cat ~/.m1lab/app.log
+/usr/bin/python3 -c "import tkinter; print('ok')"

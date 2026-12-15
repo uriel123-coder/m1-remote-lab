@@ -690,9 +690,21 @@ class M1LabNative(tk.Tk):
 
 
 def main() -> None:
-    log("=== M1Lab native start ===")
-    app = M1LabNative()
-    app.mainloop()
+    log("=== M1Lab native start 3.0.1 ===")
+    try:
+        app = M1LabNative()
+        app.mainloop()
+    except Exception as e:
+        log(f"FATAL: {e}")
+        try:
+            from tkinter import messagebox
+
+            r = tk.Tk()
+            r.withdraw()
+            messagebox.showerror(APP, f"No pudo iniciar:\n{e}\n\nMira ~/.m1lab/app.log")
+        except Exception:
+            pass
+        raise
 
 
 if __name__ == "__main__":
