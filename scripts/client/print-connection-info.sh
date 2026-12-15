@@ -84,12 +84,11 @@ Datos para cualquier app SSH (Termius, Warp, etc.):
 
 EOF
 
-# En macOS no existe Cockpit ni `tailscale up --ssh` igual que en Linux
-if [[ "$(detect_os)" == "macos" ]]; then
-  warn "macOS: abre la app Tailscale → Log in. Activa Compartir → Inicio de sesión remoto."
-fi
-
 if [[ -z "$TS_IP" ]]; then
-  warn "Aún no hay IP Tailscale. En ESTA Mac M1 corre: sudo tailscale up --ssh"
-  warn "Luego: m1lab connect   (para regenerar el bloque con la IP 100.x)"
+  if [[ "$(detect_os)" == "macos" ]]; then
+    warn "Sin IP Tailscale aún: abre la app Tailscale → Log in."
+    warn "También: Ajustes → Compartir → Inicio de sesión remoto = ON"
+  else
+    warn "Aún no hay IP Tailscale. Corre: sudo tailscale up --ssh"
+  fi
 fi
