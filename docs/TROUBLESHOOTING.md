@@ -44,24 +44,16 @@ sudo ./install.sh --step lowram
 
 Cierra contenedores que no uses. Evita IDEs GUI locales en la Mac.
 
-## Error: «No hay brew en el PATH»
+## «No se puede instalar Homebrew» / Mac Intel
 
-En Macs Intel suele faltar **Command Line Tools** o Homebrew no terminó.
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/scripts/macos/fix-brew.sh -o /tmp/fix-brew.sh && bash /tmp/fix-brew.sh
-```
-
-O a mano:
+**Normal.** Homebrew prioriza Apple Silicon; en Intel a menudo falla o avisa que no.  
+El lab **ya no depende de Homebrew**. Vuelve a correr el bootstrap actualizado.
 
 ```bash
-xcode-select --install
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-eval "$(/usr/local/bin/brew shellenv)"   # Intel
-brew --version
+curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/bootstrap.sh -o /tmp/m1lab.sh && bash /tmp/m1lab.sh
 ```
 
-Luego otra vez el bootstrap.
+Ver [SIN-HOMEBREW-INTEL.md](./SIN-HOMEBREW-INTEL.md).
 
 ## Error: «Asahi requiere Apple Silicon»
 

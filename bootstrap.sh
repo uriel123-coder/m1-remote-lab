@@ -82,7 +82,7 @@ case "$OS" in
     if is_apple_silicon; then
       echo "→ Apple Silicon: puedes usar Asahi más adelante. Ahora lab en macOS."
     else
-      echo "→ Intel: lab VPS en macOS (SSH + Tailscale + Docker)."
+      echo "→ Intel: lab VPS en macOS SIN Homebrew (SSH + Tailscale + Node)."
     fi
     echo ""
     # En esta decisión del usuario: siempre macOS lab (también en M1 si quisieran)
