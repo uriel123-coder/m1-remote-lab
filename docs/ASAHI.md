@@ -28,7 +28,15 @@ Sitio / docs del proyecto: [https://asahilinux.org](https://asahilinux.org)
 
 ## Arranque
 
-En Apple Silicon el boot picker se abre **manteniendo el botón de encendido** hasta que aparecen las opciones. Elige el volumen de Asahi/Fedora.
+En Apple Silicon el boot picker se abre **manteniendo el botón de encendido** (incluso con la manzana en pantalla) hasta “Cargando opciones de arranque”. Elige Asahi/Fedora.
+
+**Si ese menú nunca aparece** (muy común): no hace falta. Usa **Ajustes → General → Disco de arranque**, o el diagnóstico:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/scripts/macos/diagnostico-arranque.sh | bash
+```
+
+Guía: [NO-APARECE-DISCOS.md](./NO-APARECE-DISCOS.md) — **iCloud no bloquea esto**.
 
 ## Dual boot
 

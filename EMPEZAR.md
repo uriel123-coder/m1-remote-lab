@@ -22,4 +22,14 @@ curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/c
 ssh m1-lab
 ```
 
+## Si no aparece el menú de discos / Asahi
+
+iCloud **no** es el problema. En la Mac M1 pega:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/scripts/macos/diagnostico-arranque.sh | bash
+```
+
+Guía: https://github.com/uriel123-coder/m1-remote-lab/blob/main/docs/NO-APARECE-DISCOS.md
+
 https://github.com/uriel123-coder/m1-remote-lab

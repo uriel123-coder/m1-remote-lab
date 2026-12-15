@@ -44,10 +44,21 @@ sudo ./install.sh --step lowram
 
 Cierra contenedores que no uses. Evita IDEs GUI locales en la Mac.
 
-## Asahi no arranca / no aparece en el picker
+## Asahi no arranca / no aparece el menú de discos
 
-Mantén el botón de power hasta ver opciones. Elige el volumen Fedora/Asahi.  
-Si no aparece, reinicia a macOS recovery y revisa la documentación de Asahi (el instalador crea las entradas de boot).
+**Guía completa:** [NO-APARECE-DISCOS.md](./NO-APARECE-DISCOS.md)
+
+Resumen:
+
+1. **iCloud no es la causa.** No necesitas Apple ID para el menú de discos ni para Asahi.
+2. En macOS, no pelees con el botón. Usa **Ajustes → General → Disco de arranque**.
+3. Diagnóstico en un pegado:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/scripts/macos/diagnostico-arranque.sh | bash
+```
+
+4. Si no hay volumen Fedora/Asahi: `curl -fsSL https://alx.sh | sh` y espera a que termine.
 
 ## Perdí acceso y no tengo llave
 
