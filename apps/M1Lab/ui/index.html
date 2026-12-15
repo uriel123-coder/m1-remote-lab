@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>M1Lab</title>
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="atmosphere" aria-hidden="true"></div>
+  <main class="app">
+    <header class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <img src="assets/logo.svg" alt="" width="56" height="56" />
+      </div>
+      <div>
+        <h1>M1<span>Lab</span></h1>
+        <p id="tagline">Control premium de tu lab remoto</p>
+      </div>
+    </header>
+
+    <div class="role-switch" role="tablist" aria-label="Modo">
+      <button type="button" id="role-client" class="active" data-role="client">Cliente</button>
+      <button type="button" id="role-lab" data-role="lab">Lab</button>
+    </div>
+
+    <section class="panel">
+      <h2>Estado</h2>
+      <div class="status-row" id="status-row">
+        <span class="pill" id="pill-net"><i class="dot"></i><span>Red…</span></span>
+        <span class="pill" id="pill-ts"><i class="dot"></i><span>Tailscale…</span></span>
+        <span class="pill" id="pill-ssh"><i class="dot"></i><span>SSH…</span></span>
+      </div>
+    </section>
+
+    <!-- Cliente -->
+    <div id="view-client">
+      <section class="panel">
+        <h2>Servidor activo</h2>
+        <div class="host-card">
+          <div class="name" id="host-name">lab</div>
+          <div class="meta" id="host-meta">user@host</div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Entrar</h2>
+        <div class="btn-grid">
+          <button class="btn primary" data-action="ssh">
+            <span class="label">Terminal SSH<span><small>Cursor / código / shell</small></span></span>
+            <span class="chev">↗</span>
+          </button>
+          <button class="btn primary" data-action="vnc">
+            <span class="label">Pantalla macOS<span><small>Compartir pantalla</small></span></span>
+            <span class="chev">↗</span>
+          </button>
+          <button class="btn" data-action="both">
+            <span class="label">Las dos a la vez<span><small>VNC + Terminal</small></span></span>
+            <span class="chev">＋</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Gestionar</h2>
+        <div class="btn-grid">
+          <button class="btn" data-action="refresh">
+            <span class="label">Actualizar estado<span><small>SSH · VNC · Tailscale</small></span></span>
+            <span class="chev">↻</span>
+          </button>
+          <button class="btn" data-action="tailscale">
+            <span class="label">Abrir Tailscale<span><small>Misma cuenta en ambas Macs</small></span></span>
+            <span class="chev">↗</span>
+          </button>
+          <button class="btn" data-action="hosts">
+            <span class="label">Hosts SSH<span><small>Agregar / elegir lab</small></span></span>
+            <span class="chev">⋯</span>
+          </button>
+          <button class="btn" data-action="copy-ssh">
+            <span class="label">Copiar comando ssh<span><small>Al portapapeles</small></span></span>
+            <span class="chev">⎘</span>
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Lab -->
+    <div id="view-lab" class="hidden">
+      <section class="panel">
+        <h2>Esta Mac</h2>
+        <div class="host-card">
+          <div class="name" id="lab-user">—</div>
+          <div class="meta" id="lab-ips">—</div>
+        </div>
+        <p class="hint" style="margin-top:12px">
+          Mantén <strong style="color:var(--text)">Compartir pantalla</strong> e
+          <strong style="color:var(--text)">Inicio de sesión remoto</strong> activos.
+          Apaga Administración remota si bloquea la pantalla.
+        </p>
+      </section>
+
+      <section class="panel">
+        <h2>Mantener listo</h2>
+        <div class="btn-grid">
+          <button class="btn primary" data-action="tailscale">
+            <span class="label">Abrir Tailscale<span><small>Login si hace falta</small></span></span>
+            <span class="chev">↗</span>
+          </button>
+          <button class="btn primary" data-action="sharing">
+            <span class="label">Ajustes → Compartir<span><small>SSH y pantalla</small></span></span>
+            <span class="chev">↗</span>
+          </button>
+          <button class="btn" data-action="always-on">
+            <span class="label">No dormir + Tailscale al login<span><small>Enchufa la Mac</small></span></span>
+            <span class="chev">⚡</span>
+          </button>
+          <button class="btn" data-action="copy-lab">
+            <span class="label">Copiar datos de conexión<span><small>Para la otra Mac</small></span></span>
+            <span class="chev">⎘</span>
+          </button>
+          <button class="btn" data-action="refresh">
+            <span class="label">Actualizar estado</span>
+            <span class="chev">↻</span>
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <p class="footer">M1Lab · lab remoto premium · SSH + pantalla</p>
+  </main>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <div class="modal-backdrop" id="hosts-modal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-label="Hosts">
+      <h3>Hosts SSH</h3>
+      <ul class="host-list" id="host-list"></ul>
+      <div class="field">
+        <label>Nombre</label>
+        <input id="f-name" placeholder="lab-casa" />
+      </div>
+      <div class="field">
+        <label>Host / IP</label>
+        <input id="f-host" placeholder="100.x.x.x" />
+      </div>
+      <div class="field">
+        <label>Usuario</label>
+        <input id="f-user" placeholder="urielnakach" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn" type="button" id="hosts-close">Cerrar</button>
+        <button class="btn primary" type="button" id="hosts-add">Agregar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

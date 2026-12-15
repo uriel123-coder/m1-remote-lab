@@ -1,31 +1,32 @@
-# M1Lab — mini app visual (botones)
+# M1Lab — app visual premium
 
-App chica con botones para manejar el lab. Hay **dos roles** (cambia dentro de la app):
+Panel con **marca, logo, botones grandes** y dos modos:
 
-| Mac | Rol | Qué hace |
-|-----|-----|----------|
-| **Tu Mac de trabajo** | Cliente | SSH, pantalla, varias IPs/hosts, Tailscale |
-| **Mac lab** | Lab | IPs, abrir Compartir, no-dormir, copiar datos |
+| Mac | Instalación | Uso |
+|-----|-------------|-----|
+| **Trabajo (cliente)** | `M1LAB_ROLE=client` | SSH, pantalla, ambos, varios hosts |
+| **Lab (servidor)** | `M1LAB_ROLE=lab` | Tailscale, Compartir, no-dormir, copiar datos |
 
-Se puede usar **terminal y pantalla a la vez**.
+Interfaz web local (look premium) empaquetada como **M1Lab.app**.
 
-## Instalar en tu Mac (cliente)
+## Cliente
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/apps/M1Lab/install-app.sh | M1LAB_ROLE=client M1LAB_HOST=192.168.0.230 M1LAB_USER=urielnakach bash
 ```
 
-Queda en `~/Applications/M1Lab.app` — ábrela o arrástrala al Dock.
-
-## Instalar en la Mac lab
+## Lab
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/apps/M1Lab/install-app.sh | M1LAB_ROLE=lab bash
 ```
 
-## Requisitos
+Abre **M1Lab** (carpeta Aplicaciones). Si macOS avisa: clic derecho → Abrir.
 
-- macOS + Command Line Tools (`python3` + `tkinter`)
-- Sin Homebrew
+## Qué verás
 
-Si macOS bloquea la app: clic derecho → Abrir (una vez).
+- Logo / nombre **M1Lab**
+- Estado en vivo (SSH, VNC, Tailscale)
+- Botones principales: Terminal, Pantalla, Las dos
+- Hosts múltiples
+- En lab: always-on + ajustes de compartir

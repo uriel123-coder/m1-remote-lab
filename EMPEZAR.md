@@ -16,21 +16,20 @@ Al final debe salir `RESULTADO (sin Homebrew)`. Guía: docs/SIN-HOMEBREW-INTEL.m
 
 macOS → Asahi → reinicia → **el mismo comando otra vez** → al final te sale un bloque para copiar.
 
-## Mini app visual (botones) — en las DOS Macs
+## Mini app premium M1Lab (logo + botones) — DOS Macs
 
-**Tu Mac de trabajo (cliente):**
+**Cliente (tu Mac):**
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/apps/M1Lab/install-app.sh | M1LAB_ROLE=client M1LAB_HOST=192.168.0.230 M1LAB_USER=urielnakach bash
 ```
 
-**Mac lab (servidor):**
+**Lab:**
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/apps/M1Lab/install-app.sh | M1LAB_ROLE=lab bash
 ```
 
-Abre **M1Lab** en Aplicaciones. Botones: Terminal, Pantalla, las dos, varios hosts, Tailscale, no-dormir.  
 Guía: https://github.com/uriel123-coder/m1-remote-lab/blob/main/docs/MINI-APP.md
 
 ## En tu otra Mac — el bloque que te salió
