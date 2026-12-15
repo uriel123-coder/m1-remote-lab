@@ -20,16 +20,25 @@ Esto NO instala Linux. Solo:
   • Reduce sleep / power nap para que quede “siempre prendida”
   • Opcional: Homebrew + Docker Desktop / Colima
 
-Para ahorrar más RAM, el camino recomendado sigue siendo Asahi Linux.
 EOF
 
 confirm "¿Configurar SSH en macOS ahora?" || die "Abortado."
 
 info "Activando Remote Login (sshd)…"
-if ! systemsetup -getremotelogin 2>/dev/null | grep -qi "On"; then
-  sudo systemsetup -setremotelogin on
+# Preferir launchctl / systemsetup con TTY; en macOS recientes a veces pide GUI
+if systemsetup -getremotelogin 2>/dev/null | grep -qi "On"; then
+  ok "Remote Login ya estaba On"
+else
+  info "sudo: activando Remote Login (escribe contraseña si la pide)…"
+  if ! sudo systemsetup -setremotelogin on </dev/tty 2>/dev/null; then
+    sudo systemsetup -setremotelogin on || {
+      warn "systemsetup falló. Actívalo a mano:"
+      warn "  Ajustes → General → Compartir → Inicio de sesión remoto = ON"
+      open "x-apple.systempreferences:com.apple.preferences.sharing" 2>/dev/null || true
+    }
+  fi
 fi
-ok "Remote Login activo"
+ok "Remote Login activo (o actívalo en Compartir si falló)"
 
 # Usuario actual
 USER_NAME="$(whoami)"

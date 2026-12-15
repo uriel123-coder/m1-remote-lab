@@ -5,10 +5,12 @@
 1. **Mac M1 vieja** = el **VPS** (servidor). Ahí instalas.
 2. **Tu otra Mac** = desde donde trabajas (Cursor, Terminal).
 
-## En la Mac M1 (VPS) — un pegado
+## En la Mac servidor (VPS) — un pegado
+
+Usa este (así **sí** funciona la contraseña; `curl|bash` a veces se cuelga):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/bootstrap.sh | bash
+curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/bootstrap.sh -o /tmp/m1lab.sh && bash /tmp/m1lab.sh
 ```
 
 macOS → Asahi → reinicia → **el mismo comando otra vez** → al final te sale un bloque para copiar.

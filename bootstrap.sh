@@ -1,7 +1,15 @@
 #!/usr/bin/env bash
-# m1lab — UN comando en la Mac M1 (la que se convierte en VPS)
-#   curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/bootstrap.sh | bash
+# m1lab — UN comando en la Mac que se convierte en VPS
+# Preferido (sudo funciona):
+#   curl -fsSL …/bootstrap.sh -o /tmp/m1lab.sh && bash /tmp/m1lab.sh
+# curl|bash también sirve: reabrimos /dev/tty para la contraseña.
 set -euo pipefail
+
+# Si vino por pipe (curl|bash), stdin NO es la terminal → sudo se cuelga
+# pidiendo password y “no pasa nada”. Reconectar a la TTY real.
+if [[ ! -t 0 ]] && [[ -r /dev/tty ]]; then
+  exec </dev/tty
+fi
 
 export YES=1
 export FORCE="${FORCE:-0}"
@@ -15,9 +23,21 @@ INSTALL_DIR="${M1LAB_DIR:-$HOME/m1-remote-lab}"
 echo ""
 echo "╔══════════════════════════════════════════════════════════╗"
 echo "║  m1lab — esta máquina se convertirá en el VPS (servidor) ║"
-echo "║  (Mac M1 abandonada = servidor; tu otra Mac = cliente)   ║"
+echo "║  (Mac abandonada = servidor; tu otra Mac = cliente)      ║"
 echo "╚══════════════════════════════════════════════════════════╝"
 echo ""
+
+if [[ "$(uname -s)" == "Darwin" ]]; then
+  echo "→ Voy a pedir tu contraseña de macOS (sudo) para activar SSH, etc."
+  echo "   Escríbela (no se ve al tipear) y pulsa Enter."
+  sudo -v
+  # Mantener sudo vivo mientras instala (Homebrew puede tardar)
+  ( while true; do sudo -n true; sleep 50; kill -0 "$$" || exit; done ) 2>/dev/null &
+  SUDO_KEEPALIVE_PID=$!
+  trap 'kill $SUDO_KEEPALIVE_PID 2>/dev/null || true' EXIT
+  echo "✓  sudo OK — sigo instalando (verás más texto abajo)…"
+  echo ""
+fi
 
 if [[ -f "$INSTALL_DIR/install.sh" && -d "$INSTALL_DIR/.git" ]]; then
   echo "→ Actualizando repo en $INSTALL_DIR …"
@@ -66,13 +86,8 @@ case "$OS" in
     else
       echo ""
       echo "╔══════════════════════════════════════════════════════════╗"
-      echo "║  ESTA Mac es INTEL (no M1). Asahi NO sirve.              ║"
-      echo "║  1) Ahora: lab VPS en macOS (SSH/Tailscale/Colima)       ║"
-      echo "║  2) Luego: Linux real = Ubuntu T2 (docs/LINUX-EN-INTEL)  ║"
+      echo "║  Mac INTEL → lab VPS en macOS (SSH + Tailscale + Docker) ║"
       echo "╚══════════════════════════════════════════════════════════╝"
-      echo ""
-      echo "  Linux en Intel (USB + Option):"
-      echo "  curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/scripts/macos/05-preparar-linux-intel.sh | bash"
       echo ""
       ./install.sh --phase macos-intel
       echo ""
