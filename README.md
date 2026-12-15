@@ -26,7 +26,21 @@ curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/b
 - Si es **Mac Intel** (ej. i5): Asahi no aplica; el script deja **macOS como lab SSH** (Tailscale + Colima). Ver `docs/ESTA-MAC-ES-INTEL.md`.
 - Al final imprime un **bloque listo para copiar** (host, usuario e IP) para tu otra Mac.
 
-Deja la M1 **enchufada**.
+Deja la Mac lab **enchufada**.
+
+### Mini app visual (ambas Macs)
+
+Cliente:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/apps/M1Lab/install-app.sh | M1LAB_ROLE=client M1LAB_HOST=IP M1LAB_USER=urielnakach bash
+```
+
+Lab:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/apps/M1Lab/install-app.sh | M1LAB_ROLE=lab bash
+```
 
 ---
 

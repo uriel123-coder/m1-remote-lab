@@ -16,20 +16,22 @@ Al final debe salir `RESULTADO (sin Homebrew)`. Guía: docs/SIN-HOMEBREW-INTEL.m
 
 macOS → Asahi → reinicia → **el mismo comando otra vez** → al final te sale un bloque para copiar.
 
-## Terminal + pantalla juntos
+## Mini app visual (botones) — en las DOS Macs
 
-Sí se pueden usar a la vez. Lanzador en tu Mac de trabajo:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/cliente/instalar-lanzador.sh | M1LAB_HOST=192.168.0.230 M1LAB_USER=urielnakach bash
-```
-
-En el lab (que no duerma + Tailscale al login):
+**Tu Mac de trabajo (cliente):**
 
 ```bash
-ssh m1-lab
-curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/scripts/macos/07-always-on-tailscale.sh | bash
+curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/apps/M1Lab/install-app.sh | M1LAB_ROLE=client M1LAB_HOST=192.168.0.230 M1LAB_USER=urielnakach bash
 ```
+
+**Mac lab (servidor):**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/apps/M1Lab/install-app.sh | M1LAB_ROLE=lab bash
+```
+
+Abre **M1Lab** en Aplicaciones. Botones: Terminal, Pantalla, las dos, varios hosts, Tailscale, no-dormir.  
+Guía: https://github.com/uriel123-coder/m1-remote-lab/blob/main/docs/MINI-APP.md
 
 ## En tu otra Mac — el bloque que te salió
 
