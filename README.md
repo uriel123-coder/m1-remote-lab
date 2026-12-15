@@ -19,7 +19,7 @@ Tu otra Mac  ──Tailscale + SSH──►  Mac M1 (el VPS)
 Abre Terminal **en esa Mac M1**, copia TODO esto, pégalo, Enter:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/bootstrap.sh | bash
+curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/bootstrap.sh -o /tmp/m1lab.sh && bash /tmp/m1lab.sh
 ```
 
 - Si es **Mac M1/M2/…**: instala Asahi → Fedora Minimal/Server → reinicia → **mismo comando** en Linux.

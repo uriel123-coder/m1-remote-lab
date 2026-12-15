@@ -1,18 +1,26 @@
 #!/usr/bin/env bash
-# m1lab — UN comando en la Mac que se convierte en VPS
-# Preferido (sudo funciona):
-#   curl -fsSL …/bootstrap.sh -o /tmp/m1lab.sh && bash /tmp/m1lab.sh
-# curl|bash también sirve: reabrimos /dev/tty para la contraseña.
+# m1lab — lab/VPS en la Mac abandonada (macOS en Intel; Asahi solo en Apple Silicon)
+#
+# USA ESTE COMANDO (recomendado):
+#   curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/bootstrap.sh -o /tmp/m1lab.sh && bash /tmp/m1lab.sh
+#
 set -euo pipefail
 
-# Si vino por pipe (curl|bash), stdin NO es la terminal → sudo se cuelga
-# pidiendo password y “no pasa nada”. Reconectar a la TTY real.
-if [[ ! -t 0 ]] && [[ -r /dev/tty ]]; then
-  exec </dev/tty
+# Si alguien usa curl|bash: el script llega por stdin. NO hacer exec</dev/tty
+# (corta el script). Re-descargar a archivo y re-ejecutar.
+if [[ "${1:-}" != "--from-file" ]]; then
+  SRC="${BASH_SOURCE[0]:-}"
+  if [[ ! -f "$SRC" ]] || [[ "$SRC" == /dev/fd/* ]] || [[ "$SRC" == - ]]; then
+    SELF="/tmp/m1lab-bootstrap.sh"
+    echo "→ Descargando instalador a $SELF (para que sudo y el script no fallen)…"
+    curl -fsSL "https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/bootstrap.sh" -o "$SELF"
+    chmod +x "$SELF"
+    exec bash "$SELF" --from-file
+  fi
 fi
 
 export YES=1
-export FORCE="${FORCE:-0}"
+export FORCE=1
 export CI=true
 export DEBIAN_FRONTEND=noninteractive
 export NONINTERACTIVE=1
@@ -22,28 +30,27 @@ INSTALL_DIR="${M1LAB_DIR:-$HOME/m1-remote-lab}"
 
 echo ""
 echo "╔══════════════════════════════════════════════════════════╗"
-echo "║  m1lab — esta máquina se convertirá en el VPS (servidor) ║"
-echo "║  (Mac abandonada = servidor; tu otra Mac = cliente)      ║"
+echo "║  m1lab — esta Mac = servidor / lab remoto                ║"
 echo "╚══════════════════════════════════════════════════════════╝"
 echo ""
 
 if [[ "$(uname -s)" == "Darwin" ]]; then
-  echo "→ Voy a pedir tu contraseña de macOS (sudo) para activar SSH, etc."
-  echo "   Escríbela (no se ve al tipear) y pulsa Enter."
+  echo "→ Contraseña de macOS (sudo). No se ve al escribir. Enter al terminar."
   sudo -v
-  # Mantener sudo vivo mientras instala (Homebrew puede tardar)
   ( while true; do sudo -n true; sleep 50; kill -0 "$$" || exit; done ) 2>/dev/null &
   SUDO_KEEPALIVE_PID=$!
   trap 'kill $SUDO_KEEPALIVE_PID 2>/dev/null || true' EXIT
-  echo "✓  sudo OK — sigo instalando (verás más texto abajo)…"
+  echo "✓  sudo OK"
+  # Limpiar marcas de “ya hecho” de intentos anteriores a medias
+  rm -f "$HOME/.m1-remote-lab"/done.macos-* 2>/dev/null || true
   echo ""
 fi
 
 if [[ -f "$INSTALL_DIR/install.sh" && -d "$INSTALL_DIR/.git" ]]; then
-  echo "→ Actualizando repo en $INSTALL_DIR …"
-  git -C "$INSTALL_DIR" fetch --depth 1 origin main 2>/dev/null \
-    && git -C "$INSTALL_DIR" reset --hard origin/main 2>/dev/null \
-    || { echo "→ Reclonando (update falló)…"; rm -rf "$INSTALL_DIR"; git clone --depth 1 "$REPO_URL" "$INSTALL_DIR"; }
+  echo "→ Actualizando $INSTALL_DIR …"
+  git -C "$INSTALL_DIR" fetch --depth 1 origin main \
+    && git -C "$INSTALL_DIR" reset --hard origin/main \
+    || { echo "→ Reclonando…"; rm -rf "$INSTALL_DIR"; git clone --depth 1 "$REPO_URL" "$INSTALL_DIR"; }
 else
   echo "→ Clonando $REPO_URL …"
   rm -rf "$INSTALL_DIR"
@@ -64,8 +71,6 @@ pick_pubkey() {
   cat "$HOME/.ssh/id_ed25519.pub"
 }
 export SSH_PUBLIC_KEY="${SSH_PUBLIC_KEY:-$(pick_pubkey)}"
-
-# Hostname amigable del VPS
 export M1LAB_HOSTNAME="${M1LAB_HOSTNAME:-m1lab}"
 
 OS="$(uname -s)"
@@ -75,36 +80,33 @@ case "$OS" in
     source "$INSTALL_DIR/scripts/lib/detect.sh"
     apple_chip_report
     if is_apple_silicon; then
-      echo "→ Chip Apple Silicon detectado. Siguiente: Asahi Linux (Minimal/Server)."
-      echo "   Después REINICIA a Fedora y vuelve a pegar el MISMO curl|bash."
-      echo ""
-      ./install.sh --phase asahi
-      echo ""
-      echo "╔══════════════════════════════════════════════════════════╗"
-      echo "║  REINICIA → Fedora Asahi → mismo curl|bash otra vez      ║"
-      echo "╚══════════════════════════════════════════════════════════╝"
+      echo "→ Apple Silicon: puedes usar Asahi más adelante. Ahora lab en macOS."
     else
-      echo ""
-      echo "╔══════════════════════════════════════════════════════════╗"
-      echo "║  Mac INTEL → lab VPS en macOS (SSH + Tailscale + Docker) ║"
-      echo "╚══════════════════════════════════════════════════════════╝"
-      echo ""
+      echo "→ Intel: lab VPS en macOS (SSH + Tailscale + Docker)."
+    fi
+    echo ""
+    # En esta decisión del usuario: siempre macOS lab (también en M1 si quisieran)
+    # Intel → macos-intel; Apple Silicon sin Asahi → mismo lab macOS
+    if is_apple_silicon && [[ "${M1LAB_WANT_ASAHI:-0}" == "1" ]]; then
+      ./install.sh --phase asahi
+    else
       ./install.sh --phase macos-intel
-      echo ""
       bash ./scripts/client/print-connection-info.sh 2>/dev/null || true
     fi
+    echo ""
+    echo "╔══════════════════════════════════════════════════════════╗"
+    echo "║  Si viste la tabla RESULTADO arriba, el script SÍ acabó. ║"
+    echo "║  Activa Tailscale + Remote Login si salió 'no'.          ║"
+    echo "╚══════════════════════════════════════════════════════════╝"
     ;;
   Linux)
-    echo "→ Estás en Linux. Instalando TODO para que ESTA Mac sea el VPS…"
-    echo "   (SSH, Docker, Tailscale, Cockpit, agentes, auto-aceptar…)"
-    echo ""
+    echo "→ Linux: instalando lab completo…"
     if [[ "${EUID:-$(id -u)}" -ne 0 ]]; then
       sudo --preserve-env=YES,FORCE,SSH_PUBLIC_KEY,TS_AUTHKEY,M1LAB_HOSTNAME,M1LAB_USER,CI,DEBIAN_FRONTEND \
         ./install.sh --phase linux-agent
     else
       ./install.sh --phase linux-agent
     fi
-    echo ""
     bash ./scripts/client/print-connection-info.sh || true
     ;;
   *)

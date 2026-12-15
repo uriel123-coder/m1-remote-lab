@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Lab remoto en macOS Intel (sin Asahi): SSH + Tailscale + Colima/Docker.
+# Lab remoto en macOS Intel: SSH + Tailscale + Colima/Docker.
+# No usa exec</dev/tty (rompe curl|bash). sudo ya lee la contraseña del TTY.
 set -euo pipefail
 # shellcheck source=../lib/detect.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)/detect.sh"
@@ -10,129 +11,155 @@ header "Lab remoto en macOS (Intel / sin Asahi)"
 apple_chip_report
 
 if is_apple_silicon; then
-  warn "Esta Mac SÍ es Apple Silicon. Lo ideal es Asahi (./install.sh --phase asahi)."
-  info "Siguiendo igual con ruta macOS por si quieres SSH ya sin reparticionar."
+  warn "Esta Mac es Apple Silicon; igual configuramos lab en macOS."
 else
-  ok "Mac Intel detectada: Asahi no aplica. Configurando esta Mac como VPS en macOS."
+  ok "Mac Intel: lab VPS en macOS."
 fi
 
 ensure_state_dir
-# Si stdin no es TTY (curl|bash), sudo necesita /dev/tty
-if [[ ! -t 0 ]] && [[ -r /dev/tty ]]; then
-  exec </dev/tty
-fi
+# Siempre rehacer (el usuario reportó “termina y no hizo nada” por skips / set -e)
+export FORCE=1
+rm -f "${M1LAB_STATE_DIR:-$HOME/.m1-remote-lab}/done.macos-intel-lab" \
+  "${M1LAB_STATE_DIR:-$HOME/.m1-remote-lab}/done.macos-minimal-ssh" 2>/dev/null || true
 
-if is_done "macos-intel-lab" && [[ "${FORCE:-0}" != "1" ]]; then
-  info "Lab Intel ya marcado como hecho. Re-ejecutando piezas útiles (FORCE=1 para todo)."
-fi
-
+echo ""
 echo "→ Paso 1/5: activar SSH (Remote Login)…"
-# 1) SSH base (FORCE para no saltar si un intento a medias lo marcó)
+# No propagar fallo de SSH al resto: queremos seguir con brew/tailscale
+set +e
 FORCE=1 bash "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/03-macos-minimal-ssh.sh"
-ok "SSH listo"
+SSH_RC=$?
+set -e
+if [[ $SSH_RC -ne 0 ]]; then
+  warn "El paso SSH devolvió código $SSH_RC — sigue el resto; activa Compartir → Inicio de sesión remoto a mano si hace falta."
+else
+  ok "SSH listo"
+fi
 
 USER_NAME="$(whoami)"
 
-# 2) Homebrew
-echo "→ Paso 2/5: Homebrew (puede tardar varios minutos; no cierres)…"
+echo ""
+echo "→ Paso 2/5: Homebrew (puede tardar varios minutos; verás texto)…"
 if ! command -v brew >/dev/null 2>&1; then
-  info "Instalando Homebrew…"
+  info "Instalando Homebrew por primera vez…"
+  set +e
   NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-  # Intel Macs: /usr/local ; Apple Silicon: /opt/homebrew
-  if [[ -x /usr/local/bin/brew ]]; then
-    eval "$(/usr/local/bin/brew shellenv)"
-  elif [[ -x /opt/homebrew/bin/brew ]]; then
-    eval "$(/opt/homebrew/bin/brew shellenv)"
+  BREW_RC=$?
+  set -e
+  if [[ $BREW_RC -ne 0 ]]; then
+    warn "Instalador Homebrew código $BREW_RC. Si brew no existe, instálalo de https://brew.sh"
   fi
+fi
+if [[ -x /usr/local/bin/brew ]]; then
+  eval "$(/usr/local/bin/brew shellenv)"
+elif [[ -x /opt/homebrew/bin/brew ]]; then
+  eval "$(/opt/homebrew/bin/brew shellenv)"
+fi
+if command -v brew >/dev/null 2>&1; then
+  ok "brew: $(command -v brew)"
 else
-  ok "Homebrew ya está"
-  eval "$(brew shellenv 2>/dev/null || true)"
+  die "No hay brew en el PATH. Abre una terminal nueva o instala desde https://brew.sh y vuelve a correr el bootstrap."
 fi
 
-# Persistir brew en zsh/bash profile
 BREW_ENV='eval "$(/usr/local/bin/brew shellenv)" 2>/dev/null || eval "$(/opt/homebrew/bin/brew shellenv)" 2>/dev/null || true'
 for rc in "$HOME/.zprofile" "$HOME/.bash_profile"; do
   touch "$rc"
   grep -q 'brew shellenv' "$rc" 2>/dev/null || echo "$BREW_ENV" >>"$rc"
 done
 
-# 3) Tailscale
+echo ""
 echo "→ Paso 3/5: Tailscale…"
-info "Instalando Tailscale…"
-brew install --cask tailscale 2>/dev/null || brew install tailscale || warn "No se pudo instalar Tailscale por brew; instálalo desde https://tailscale.com/download"
-ok "Tailscale instalado (abre la app Tailscale y entra con tu cuenta si te lo pide)."
-
-# Arrancar GUI helper si existe
+set +e
+brew install --cask tailscale
+TS_RC=$?
+if [[ $TS_RC -ne 0 ]]; then
+  brew install tailscale
+  TS_RC=$?
+fi
+set -e
+if [[ $TS_RC -ne 0 ]]; then
+  warn "brew no instaló Tailscale. Baja la app: https://tailscale.com/download/mac"
+  open "https://tailscale.com/download/mac" 2>/dev/null || true
+else
+  ok "Tailscale instalado"
+fi
 open -a Tailscale 2>/dev/null || true
 
-# 4) Docker vía Colima (más liviano que Docker Desktop en 8 GB)
+echo ""
 echo "→ Paso 4/5: Docker + Colima…"
-info "Instalando Docker CLI + Colima…"
-brew install docker docker-compose colima jq git 2>/dev/null || brew install docker colima git || true
-
+set +e
+brew install docker colima git jq
+set -e
 if command -v colima >/dev/null 2>&1; then
   if ! colima status 2>/dev/null | grep -qi 'Running'; then
-    info "Arrancando Colima (2 CPU / 2 GB RAM — ajustable)…"
-    colima start --cpu 2 --memory 2 --disk 40 || warn "Colima no arrancó ahora; luego: colima start"
+    info "Arrancando Colima (2 CPU / 2 GB)…"
+    set +e
+    colima start --cpu 2 --memory 2 --disk 40
+    set -e
   else
-    ok "Colima ya estaba corriendo"
+    ok "Colima ya corría"
   fi
-  docker info >/dev/null 2>&1 && ok "Docker responde" || warn "Docker aún no responde; prueba: colima start && docker ps"
 else
-  warn "Colima no quedó instalado. Puedes instalar Docker Desktop manualmente."
+  warn "Colima no quedó instalado"
 fi
 
-# 5) Herramientas CLI útiles para agentes
-echo "→ Paso 5/5: herramientas (git, node, CLIs)…"
-brew install gh curl wget tmux 2>/dev/null || true
-
-# 6) Node (para Claude Code / Codex vía npm cuando quieras)
-if ! command -v node >/dev/null 2>&1; then
-  info "Instalando Node LTS…"
-  brew install node || true
-fi
-
-# CLIs de agentes (opcionales; requieren API keys del usuario después)
+echo ""
+echo "→ Paso 5/5: node y CLIs de agentes…"
+set +e
+brew install node gh tmux wget
 if command -v npm >/dev/null 2>&1; then
-  info "Instalando Claude Code y Codex CLI (globales)…"
-  npm install -g @anthropic-ai/claude-code @openai/codex 2>/dev/null || warn "npm global falló; luego: npm i -g @anthropic-ai/claude-code @openai/codex"
+  npm install -g @anthropic-ai/claude-code @openai/codex
+fi
+set -e
+
+# ——— Verificación final (esto SÍ debe verse siempre) ———
+LAN_IP="$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || true)"
+if [[ -z "$LAN_IP" ]]; then
+  LAN_IP="$(ifconfig 2>/dev/null | awk '/inet / && $2 != "127.0.0.1" {print $2; exit}' || true)"
+fi
+TS_IP="$(tailscale ip -4 2>/dev/null || true)"
+BREW_OK=no; command -v brew >/dev/null && BREW_OK=si
+DOCKER_OK=no; docker info >/dev/null 2>&1 && DOCKER_OK=si
+SSH_OK=no
+RL_CHECK="$(systemsetup -getremotelogin 2>/dev/null || sudo systemsetup -getremotelogin 2>/dev/null || true)"
+echo "$RL_CHECK" | grep -qi On && SSH_OK=si
+
+header "RESULTADO (léelo)"
+echo "  Usuario:     $USER_NAME"
+echo "  IP local:    ${LAN_IP:-no detectada}"
+echo "  Tailscale:   ${TS_IP:-abre la app Tailscale e inicia sesión}"
+echo "  brew:        $BREW_OK"
+echo "  Remote Login:$SSH_OK  (si es no → Ajustes → Compartir → Inicio de sesión remoto)"
+echo "  Docker:      $DOCKER_OK  (si es no → colima start)"
+echo ""
+
+if [[ "$SSH_OK" != "si" ]]; then
+  warn "ACTIVA a mano: Ajustes del Sistema → General → Compartir → Inicio de sesión remoto"
+fi
+if [[ -z "$TS_IP" ]]; then
+  warn "Abre Tailscale (menú superior), inicia sesión, espera la IP 100.x"
 fi
 
-IP_LIST="$(ifconfig 2>/dev/null | awk '/inet / && $2 != "127.0.0.1" {print $2}' | head -8 || true)"
-TS_IP=""
-if command -v tailscale >/dev/null 2>&1; then
-  TS_IP="$(tailscale ip -4 2>/dev/null || true)"
-fi
-
-header "Listo — esta Mac Intel es tu lab SSH"
-ok "Usuario SSH: $USER_NAME"
-info "IPs locales:"
-printf '%s\n' "$IP_LIST"
-if [[ -n "$TS_IP" ]]; then
-  ok "Tailscale IP: $TS_IP"
-else
-  warn "Aún no hay IP Tailscale. Abre la app Tailscale, inicia sesión, y corre: tailscale ip -4"
-fi
-
+BEST="${TS_IP:-${LAN_IP:-IP_AQUI}}"
 cat <<EOF
 
-Desde tu OTRA Mac / PC (cliente):
+╔══════════════════════════════════════════════════════════╗
+║  COPIA ESTO EN TU OTRA MAC                               ║
+╚══════════════════════════════════════════════════════════╝
 
-  ssh ${USER_NAME}@${TS_IP:-<IP-de-esta-Mac>}
+curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/cliente-bootstrap.sh | M1LAB_HOST=${BEST} M1LAB_USER=${USER_NAME} bash
 
-O configura el alias:
-
-  curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/cliente-bootstrap.sh | \\
-    M1LAB_HOST=${TS_IP:-<IP>} M1LAB_USER=${USER_NAME} bash
-
-En Cursor: Remote-SSH → host m1-lab (o la IP).
-
-Notas:
-  • Esta Mac usa más RAM que Linux Asahi (es macOS). Déjala enchufada.
-  • Contenedores: docker ps   (vía Colima)
-  • Docs: docs/ESTA-MAC-ES-INTEL.md
+ssh m1-lab
 
 EOF
 
+mkdir -p "${M1LAB_STATE_DIR:-$HOME/.m1-remote-lab}"
+{
+  echo "hostname=$(hostname)"
+  echo "user=$USER_NAME"
+  echo "tailscale=${TS_IP:-}"
+  echo "lan=${LAN_IP:-}"
+  echo "best=$BEST"
+} >"${M1LAB_STATE_DIR:-$HOME/.m1-remote-lab}/connection.env"
+
 mark_done "macos-intel-lab"
-ok "Lab macOS Intel configurado."
+ok "Lab macOS terminó. Si la tabla de arriba tiene 'no', corrige eso y listo."

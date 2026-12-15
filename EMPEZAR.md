@@ -7,11 +7,12 @@
 
 ## En la Mac servidor (VPS) — un pegado
 
-Usa este (así **sí** funciona la contraseña; `curl|bash` a veces se cuelga):
-
 ```bash
 curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/bootstrap.sh -o /tmp/m1lab.sh && bash /tmp/m1lab.sh
 ```
+
+Al final **debe** salir una tabla `RESULTADO` (brew / Remote Login / Tailscale).  
+Si no sale, el script se cortó: copia TODO lo de la Terminal y mándalo.
 
 macOS → Asahi → reinicia → **el mismo comando otra vez** → al final te sale un bloque para copiar.
 
