@@ -22,9 +22,9 @@ Abre Terminal **en esa Mac M1**, copia TODO esto, pégalo, Enter:
 curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/bootstrap.sh | bash
 ```
 
-- Si aún es **macOS**: instala Asahi → elige **Fedora Minimal/Server** → **reinicia**.
-- Cuando ya estés en **Linux**, pega **el mismo bloque otra vez**. Instala SSH, Docker, Tailscale, agentes, etc. **solo**.
-- Al final te imprime un **bloque listo para copiar** (con host, usuario e IP) para tu otra Mac.
+- Si es **Mac M1/M2/…**: instala Asahi → Fedora Minimal/Server → reinicia → **mismo comando** en Linux.
+- Si es **Mac Intel** (ej. i5): Asahi no aplica; el script deja **macOS como lab SSH** (Tailscale + Colima). Ver `docs/ESTA-MAC-ES-INTEL.md`.
+- Al final imprime un **bloque listo para copiar** (host, usuario e IP) para tu otra Mac.
 
 Deja la M1 **enchufada**.
 

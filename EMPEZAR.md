@@ -22,6 +22,11 @@ curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/c
 ssh m1-lab
 ```
 
+## Si el chip dice Intel (no M1)
+
+Asahi **no** sirve. El mismo `bootstrap.sh` configura macOS como lab SSH.  
+Guía: https://github.com/uriel123-coder/m1-remote-lab/blob/main/docs/ESTA-MAC-ES-INTEL.md
+
 ## Si no aparece el menú de discos / Asahi
 
 iCloud **no** es el problema. En la Mac M1 pega:

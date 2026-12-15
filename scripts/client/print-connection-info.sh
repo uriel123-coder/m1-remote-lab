@@ -14,6 +14,13 @@ if [[ "$USER_GUESS" == "root" && -f /root/.m1-remote-lab/ssh_user ]]; then
 fi
 
 LAN_IP="$(hostname -I 2>/dev/null | awk '{print $1}' || true)"
+if [[ -z "$LAN_IP" ]]; then
+  # macOS no tiene hostname -I
+  LAN_IP="$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || true)"
+fi
+if [[ -z "$LAN_IP" ]]; then
+  LAN_IP="$(ifconfig 2>/dev/null | awk '/inet / && $2 != "127.0.0.1" {print $2; exit}' || true)"
+fi
 TS_IP="$(tailscale ip -4 2>/dev/null || true)"
 HOST="$(hostname 2>/dev/null || echo m1lab)"
 BEST="${TS_IP:-${LAN_IP:-IP_AQUI}}"
@@ -41,7 +48,7 @@ fi
 cat <<EOF
 
 ╔══════════════════════════════════════════════════════════╗
-║  ESTA Mac M1 YA ES EL VPS (servidor)                     ║
+║  ESTA Mac YA ES EL VPS / lab remoto (servidor)           ║
 ║  Hostname: ${HOST}
 ║  Usuario:  ${USER_GUESS}
 ║  IP LAN:   ${LAN_IP:-?}

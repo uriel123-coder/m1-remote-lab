@@ -31,8 +31,9 @@ m1-remote-lab — Mac M1 / laptops → lab remoto low-RAM (SSH / Cursor / Claude
 
 Uso:
   ./install.sh                        # guía interactiva
-  ./install.sh --phase asahi          # macOS → instalador Asahi
-  ./install.sh --phase macos-ssh      # macOS solo SSH (sin Linux)
+  ./install.sh --phase asahi          # macOS Apple Silicon → Asahi
+  ./install.sh --phase macos-ssh      # macOS solo SSH
+  ./install.sh --phase macos-intel    # macOS Intel → SSH + Tailscale + Colima
   ./install.sh --phase linux          # core: ssh docker tailscale lowram…
   ./install.sh --phase linux-full     # core + insomnia + VPS + Portainer
   ./install.sh --phase linux-agent    # FULL + Claude/Codex/MCP/m1lab (recomendado)
@@ -79,6 +80,7 @@ macOS:
   prepare      scripts/macos/01-prepare-disk.sh
   asahi        scripts/macos/02-install-asahi.sh
   macos-ssh    scripts/macos/03-macos-minimal-ssh.sh
+  macos-intel  scripts/macos/04-macos-intel-lab.sh
 
 Linux core:
   base         scripts/linux/10-base-system.sh
@@ -134,6 +136,11 @@ phase_asahi() {
 phase_macos_ssh() {
   header "Fase macOS SSH mínimo"
   run_step "$ROOT/scripts/macos/03-macos-minimal-ssh.sh"
+}
+
+phase_macos_intel() {
+  header "Fase macOS Intel lab (SSH + Tailscale + Colima)"
+  run_step "$ROOT/scripts/macos/04-macos-intel-lab.sh"
 }
 
 phase_linux() {
@@ -217,6 +224,7 @@ run_named_step() {
     prepare)    run_step "$ROOT/scripts/macos/01-prepare-disk.sh" ;;
     asahi)      run_step "$ROOT/scripts/macos/02-install-asahi.sh" ;;
     macos-ssh)  run_step "$ROOT/scripts/macos/03-macos-minimal-ssh.sh" ;;
+    macos-intel) run_step "$ROOT/scripts/macos/04-macos-intel-lab.sh" ;;
     base)       run_step "$ROOT/scripts/linux/10-base-system.sh" ;;
     ssh)        run_step "$ROOT/scripts/linux/11-ssh-server.sh" ;;
     docker)     run_step "$ROOT/scripts/linux/12-docker.sh" ;;
@@ -247,9 +255,10 @@ auto_guide() {
   os="$(detect_os)"
   case "$os" in
     macos)
-      cat <<'EOF'
+      if is_apple_silicon; then
+        cat <<'EOF'
 
-Estás en macOS. Elige camino:
+Estás en macOS Apple Silicon. Elige camino:
 
   A) Linux Asahi (recomendado, menos RAM):
        ./install.sh --phase asahi
@@ -258,10 +267,21 @@ Estás en macOS. Elige camino:
        ./install.sh --phase macos-ssh
 
 EOF
-      if confirm "¿Ir por Asahi Linux (A)?"; then
-        phase_asahi
+        if confirm "¿Ir por Asahi Linux (A)?"; then
+          phase_asahi
+        else
+          phase_macos_ssh
+        fi
       else
-        phase_macos_ssh
+        cat <<'EOF'
+
+Estás en macOS INTEL (no M1). Asahi no aplica.
+Se configurará SSH + Tailscale + Colima en macOS.
+
+  Docs: docs/ESTA-MAC-ES-INTEL.md
+
+EOF
+        phase_macos_intel
       fi
       ;;
     linux)
@@ -307,6 +327,7 @@ elif [[ -n "$PHASE" ]]; then
   case "$PHASE" in
     asahi)       phase_asahi ;;
     macos-ssh)   phase_macos_ssh ;;
+    macos-intel) phase_macos_intel ;;
     linux)       phase_linux ;;
     linux-full)  phase_linux_full ;;
     linux-agent) phase_linux_agent ;;

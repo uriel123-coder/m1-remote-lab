@@ -44,22 +44,15 @@ sudo ./install.sh --step lowram
 
 Cierra contenedores que no uses. Evita IDEs GUI locales en la Mac.
 
-## Error: «Asahi requiere Apple Silicon» en una Mac M1
+## Error: «Asahi requiere Apple Silicon»
 
-Causa frecuente: Terminal/Homebrew bajo **Rosetta** (`uname -m` = `x86_64`).  
-El repo ya detecta el chip real con `sysctl`. Actualiza y vuelve a correr:
+**Primero mira el chip** que imprime el script:
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/bootstrap.sh | bash
-```
-
-Si sigue fallando, confirma que estás en la **Mac M1** (Acerca de este Mac → chip Apple M1) y pega:
-
-```bash
-sysctl -n machdep.cpu.brand_string
-sysctl -n hw.optional.arm64
-uname -m
-```
+- `Intel(R) Core…` + `arm64 HW: 0` → **esa Mac es Intel**, no M1.  
+  Asahi no existe para Intel. Usa la ruta macOS del bootstrap  
+  ([ESTA-MAC-ES-INTEL.md](./ESTA-MAC-ES-INTEL.md)).
+- Si **Acerca de este Mac** dice Apple M1 pero el script ve Intel → estás en **otra** Mac. Corre el comando en la M1.
+- Si es M1 y `uname -m` = `x86_64` → era Rosetta; el repo ya lo corrige con `sysctl`.
 
 ## Asahi no arranca / no aparece el menú de discos
 

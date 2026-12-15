@@ -51,20 +51,32 @@ export M1LAB_HOSTNAME="${M1LAB_HOSTNAME:-m1lab}"
 OS="$(uname -s)"
 case "$OS" in
   Darwin)
-    echo "→ Estás en macOS. Siguiente: instalar Linux Asahi en ESTA Mac."
-    echo "   En el instalador elige: Fedora Asahi Remix → Minimal o Server."
-    echo "   Después REINICIA y vuelve a pegar el MISMO curl|bash."
-    echo ""
-    ./install.sh --phase asahi
-    echo ""
-    echo "╔══════════════════════════════════════════════════════════╗"
-    echo "║  REINICIA ahora. Entra a Fedora Asahi.                   ║"
-    echo "║  Pega OTRA VEZ el mismo comando:                         ║"
-    echo "║                                                          ║"
-    echo "║  curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/bootstrap.sh | bash"
-    echo "║                                                          ║"
-    echo "║  Eso convertirá esta Mac en el VPS completo.             ║"
-    echo "╚══════════════════════════════════════════════════════════╝"
+    # shellcheck source=scripts/lib/detect.sh
+    source "$INSTALL_DIR/scripts/lib/detect.sh"
+    apple_chip_report
+    if is_apple_silicon; then
+      echo "→ Chip Apple Silicon detectado. Siguiente: Asahi Linux (Minimal/Server)."
+      echo "   Después REINICIA a Fedora y vuelve a pegar el MISMO curl|bash."
+      echo ""
+      ./install.sh --phase asahi
+      echo ""
+      echo "╔══════════════════════════════════════════════════════════╗"
+      echo "║  REINICIA → Fedora Asahi → mismo curl|bash otra vez      ║"
+      echo "╚══════════════════════════════════════════════════════════╝"
+    else
+      echo ""
+      echo "╔══════════════════════════════════════════════════════════╗"
+      echo "║  ESTA Mac es INTEL (no M1). Asahi Linux NO sirve aquí.   ║"
+      echo "║  Configurando macOS como lab/VPS por SSH (Tailscale…).   ║"
+      echo "╚══════════════════════════════════════════════════════════╝"
+      echo ""
+      echo "  Si tu Mac abandonada SÍ es M1, corre este comando ALLÁ."
+      echo "  Guía: docs/ESTA-MAC-ES-INTEL.md"
+      echo ""
+      ./install.sh --phase macos-intel
+      echo ""
+      bash ./scripts/client/print-connection-info.sh 2>/dev/null || true
+    fi
     ;;
   Linux)
     echo "→ Estás en Linux. Instalando TODO para que ESTA Mac sea el VPS…"
