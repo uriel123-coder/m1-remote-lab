@@ -37,12 +37,17 @@ curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/b
 
 Corre el **mismo** comando **en esa Mac M1**. Ahí sí entra Asahi (Linux low-RAM).
 
-## Linux en Intel (opcional, manual)
+## Linux en Intel (sí se puede)
 
-1. Baja Ubuntu Server o Fedora Workstation (ISO x86_64).
-2. Crea USB con Balena Etcher / `dd`.
-3. Reinicia manteniendo **Option (⌥)** → elige el USB.
-4. Instala Linux (dual boot o borrando macOS).
-5. En Linux: el mismo `bootstrap.sh` (fase linux-agent).
+**Asahi no.** Usa **Ubuntu con parches T2** ([t2linux](https://t2linux.org/)).
 
-Eso no lo automatiza Asahi; es el camino clásico de PC/Intel.
+Guía completa: [LINUX-EN-INTEL.md](./LINUX-EN-INTEL.md)
+
+Un pegado para preparar ISO + checklist:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/scripts/macos/05-preparar-linux-intel.sh | bash
+```
+
+En Intel el menú de discos **sí** aparece con **⌥ Option** al encender (elige el USB / Ubuntu).  
+Después, en Linux, el mismo `bootstrap.sh` arma el VPS.

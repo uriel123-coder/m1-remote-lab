@@ -66,12 +66,13 @@ case "$OS" in
     else
       echo ""
       echo "╔══════════════════════════════════════════════════════════╗"
-      echo "║  ESTA Mac es INTEL (no M1). Asahi Linux NO sirve aquí.   ║"
-      echo "║  Configurando macOS como lab/VPS por SSH (Tailscale…).   ║"
+      echo "║  ESTA Mac es INTEL (no M1). Asahi NO sirve.              ║"
+      echo "║  1) Ahora: lab VPS en macOS (SSH/Tailscale/Colima)       ║"
+      echo "║  2) Luego: Linux real = Ubuntu T2 (docs/LINUX-EN-INTEL)  ║"
       echo "╚══════════════════════════════════════════════════════════╝"
       echo ""
-      echo "  Si tu Mac abandonada SÍ es M1, corre este comando ALLÁ."
-      echo "  Guía: docs/ESTA-MAC-ES-INTEL.md"
+      echo "  Linux en Intel (USB + Option):"
+      echo "  curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/scripts/macos/05-preparar-linux-intel.sh | bash"
       echo ""
       ./install.sh --phase macos-intel
       echo ""
