@@ -158,7 +158,7 @@ def action(name: str, cfg: dict) -> dict:
         run(["open", "x-apple.systempreferences:com.apple.Sharing-Settings.extension"])
         return {"message": "Compartir"}
     if name == "always-on":
-        cmd = "curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/scripts/macos/07-always-on-tailscale.sh -o /tmp/a.sh && bash /tmp/a.sh"
+        cmd = "curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/scripts/macos/09-siempre-listo.sh -o /tmp/s.sh && bash /tmp/s.sh"
         run(
             [
                 "osascript",

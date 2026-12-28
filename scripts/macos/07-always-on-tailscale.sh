@@ -9,9 +9,9 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)/detect.sh"
 header "Always-on + Tailscale al login"
 
 echo "→ Energía: no dormir en corriente…"
-sudo pmset -a sleep 0 displaysleep 5 disksleep 0 2>/dev/null || true
-sudo pmset -c sleep 0 displaysleep 5 disksleep 0 womp 1 2>/dev/null || true
-sudo pmset -a tcpkeepalive 1 powernap 0 2>/dev/null || true
+sudo pmset -a sleep 0 displaysleep 2 disksleep 0 hibernatemode 0 standby 0 2>/dev/null || true
+sudo pmset -c sleep 0 displaysleep 2 disksleep 0 womp 1 2>/dev/null || true
+sudo pmset -a tcpkeepalive 1 powernap 0 autorestart 1 2>/dev/null || true
 # Evitar que se apague por inactividad agresiva
 sudo pmset -a disablesleep 1 2>/dev/null || true
 ok "pmset aplicado (déjala enchufada)."
