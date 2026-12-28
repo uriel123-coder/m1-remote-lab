@@ -28,11 +28,13 @@ Arreglo (en el lab, una vez):
 1. FileVault OFF: Ajustes → Privacidad y seguridad → FileVault
 2. Login automático: Ajustes → Usuarios y grupos → Iniciar sesión automáticamente
 3. Pantalla de bloqueo: pedir contraseña = Nunca
-4. Script:
+4. En M1 Server: botón **Sin login al prender + no dormir**
+   o en Terminal del lab:
 ```bash
 curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/scripts/macos/09-siempre-listo.sh -o /tmp/s.sh
 bash /tmp/s.sh
 ```
+   Pide la contraseña de esa Mac y activa login automático.
 
 `autorestart 1` hace que, si se fue la luz y vuelve, la Mac se encienda sola.
 Con login automático entra sola y SSH/Tailscale vuelven.

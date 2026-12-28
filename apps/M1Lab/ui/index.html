@@ -120,6 +120,8 @@
           <li><span class="mark" id="ck-ts">·</span><span>Tailscale encendido con IP</span></li>
           <li><span class="mark" id="ck-ssh">·</span><span>Inicio de sesión remoto (SSH)</span></li>
           <li><span class="mark" id="ck-lan">·</span><span>IP de red local disponible</span></li>
+          <li><span class="mark" id="ck-fv">·</span><span>FileVault apagado (si no, pide clave al prender)</span></li>
+          <li><span class="mark" id="ck-al">·</span><span>Login automático (sin pantalla de contraseña)</span></li>
         </ul>
       </section>
 
@@ -134,8 +136,12 @@
             <span class="label">Ajustes → Compartir<small>SSH + Compartir pantalla</small></span>
             <span class="chev">↗</span>
           </button>
+          <button class="btn primary" data-action="no-login">
+            <span class="label">Sin login al prender + no dormir<small>Pide tu contraseña en Terminal · enchufa</small></span>
+            <span class="chev">⚡</span>
+          </button>
           <button class="btn" data-action="always-on">
-            <span class="label">No dormir + Tailscale al login<small>Enchufa la Mac</small></span>
+            <span class="label">Solo energía (no dormir)<small>También corre el mismo asistente</small></span>
             <span class="chev">⚡</span>
           </button>
           <button class="btn" data-action="copy-lab">

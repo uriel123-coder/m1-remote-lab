@@ -7,7 +7,7 @@ HOST="${M1LAB_HOST:-192.168.0.230}"
 USER_NAME="${M1LAB_USER:-${USER:-urielnakach}}"
 APP_DIR="${M1LAB_APP_DIR:-$HOME/Applications}"
 REPO="https://github.com/uriel123-coder/m1-remote-lab.git"
-VERSION="3.4.0-desktop"
+VERSION="3.5.0-nolock"
 
 if [[ "$ROLE" != "client" && "$ROLE" != "lab" ]]; then
   echo ""
@@ -76,6 +76,9 @@ cp "$TMP/$EXEC_NAME" "$APP/Contents/MacOS/$EXEC_NAME"
 chmod +x "$APP/Contents/MacOS/$EXEC_NAME"
 cp "$SRC/m1lab_app.py" "$APP/Contents/Resources/"
 cp -R "$SRC/ui/." "$APP/Contents/Resources/ui/"
+mkdir -p "$APP/Contents/Resources/scripts"
+cp "$TMP/src/scripts/macos/09-siempre-listo.sh" "$APP/Contents/Resources/scripts/"
+chmod +x "$APP/Contents/Resources/scripts/09-siempre-listo.sh"
 echo "$VERSION-$ROLE" >"$APP/Contents/Resources/VERSION"
 # Rol/host fijados en la instalación (la app nativa los lee)
 cat >"$APP/Contents/Resources/launch.env" <<EOF
@@ -105,8 +108,8 @@ cat >"$APP/Contents/Info.plist" <<EOF
   <key>CFBundleName</key><string>$APP_NAME</string>
   <key>CFBundleDisplayName</key><string>$APP_NAME</string>
   <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
-  <key>CFBundleVersion</key><string>3.4.0</string>
-  <key>CFBundleShortVersionString</key><string>3.4.0</string>
+  <key>CFBundleVersion</key><string>3.5.0</string>
+  <key>CFBundleShortVersionString</key><string>3.5.0</string>
   <key>CFBundleExecutable</key><string>$EXEC_NAME</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>

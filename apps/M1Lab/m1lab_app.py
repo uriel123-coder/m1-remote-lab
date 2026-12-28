@@ -22,7 +22,7 @@ CFG_DIR = Path.home() / ".m1lab"
 CFG_FILE = CFG_DIR / "ui.json"
 PORT_FILE = CFG_DIR / "port"
 LOG = CFG_DIR / "app.log"
-VERSION = "3.4.0-desktop"
+VERSION = "3.5.0-nolock"
 
 
 def log(msg: str) -> None:
@@ -157,18 +157,32 @@ def action(name: str, cfg: dict) -> dict:
     if name == "sharing":
         run(["open", "x-apple.systempreferences:com.apple.Sharing-Settings.extension"])
         return {"message": "Compartir"}
-    if name == "always-on":
-        cmd = "curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/scripts/macos/09-siempre-listo.sh -o /tmp/s.sh && bash /tmp/s.sh"
+    if name == "always-on" or name == "no-login":
+        # Preferir script empaquetado en la app; si no, bajar fresco
+        local_script = ROOT / "scripts" / "09-siempre-listo.sh"
+        if local_script.is_file():
+            cmd = f'bash "{local_script}"'
+        else:
+            cmd = (
+                "curl -fsSL https://raw.githubusercontent.com/uriel123-coder/"
+                "m1-remote-lab/main/scripts/macos/09-siempre-listo.sh -o /tmp/s.sh && bash /tmp/s.sh"
+            )
+        # Escapar comillas para AppleScript
+        cmd_as = cmd.replace("\\", "\\\\").replace('"', '\\"')
         run(
             [
                 "osascript",
                 "-e",
-                f'tell application "Terminal" to do script "{cmd}"',
+                f'tell application "Terminal" to do script "{cmd_as}"',
                 "-e",
                 'tell application "Terminal" to activate',
             ]
         )
-        return {"message": "Always-on"}
+        return {
+            "message": "Abre Terminal: contraseña + sin login al arrancar"
+            if name == "no-login"
+            else "Always-on / sin login"
+        }
     if name == "invite":
         cmd = "curl -fsSL https://raw.githubusercontent.com/uriel123-coder/m1-remote-lab/main/scripts/macos/08-invitar-acceso.sh | bash"
         run(
@@ -285,6 +299,13 @@ class Handler(BaseHTTPRequestHandler):
                 payload["vnc_ok"] = port_open(h["host"], 5900)
             else:
                 payload["remote_login"] = "On" in run(["systemsetup", "-getremotelogin"])[1]
+                fv = run(["fdesetup", "status"])[1]
+                payload["filevault_on"] = "FileVault is On" in fv
+                al = run(
+                    ["defaults", "read", "/Library/Preferences/com.apple.loginwindow", "autoLoginUser"]
+                )
+                payload["auto_login"] = al[0] == 0 and bool(al[1].strip())
+                payload["auto_login_user"] = al[1].strip() if al[0] == 0 else ""
             return self._json(200, payload)
 
         rel = path.lstrip("/") or "index.html"

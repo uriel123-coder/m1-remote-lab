@@ -95,6 +95,8 @@
         setCheck("#ck-ts", !!data.tailscale);
         setCheck("#ck-ssh", !!data.remote_login);
         setCheck("#ck-lan", !!(data.lan_ips && data.lan_ips.length));
+        setCheck("#ck-fv", !data.filevault_on);
+        setCheck("#ck-al", !!data.auto_login);
       } else {
         setPill("#pill-net", data.ssh_ok ? "SSH OK" : "SSH no responde", !!data.ssh_ok);
         setPill("#pill-ts", data.tailscale ? `TS local ${data.tailscale}` : "Tailscale off", !!data.tailscale);

@@ -1,75 +1,102 @@
 #!/usr/bin/env bash
-# Mac LAB: enchufada, sin sueño, arranque tras corte, login automático.
-# Ejecutar EN LA MAC LAB (Terminal), con la Mac enchufada al cargador.
+# Mac LAB: no dormir + sin pantalla de login al encender.
+# Ejecutar EN LA MAC LAB. Pide la contraseña de ESA Mac (sudo + login).
 set -euo pipefail
 
 USER_NAME="$(whoami)"
 
 echo ""
 echo "╔════════════════════════════════════════════╗"
-echo "║  Lab siempre listo (batería + login)       ║"
+echo "║  Lab siempre listo · sin login al arrancar ║"
 echo "╚════════════════════════════════════════════╝"
 echo ""
+echo "Usuario de esta Mac: $USER_NAME"
+echo "Deja la Mac ENCHUFADA al cargador."
+echo ""
 
-echo "→ 1) Energía: nunca dormir (déjala ENCHUFADA)…"
+# Pedir sudo una vez
+sudo -v
+
+echo "→ 1) Energía: nunca dormir…"
 sudo pmset -a sleep 0 disksleep 0 displaysleep 2 hibernatemode 0 standby 0
 sudo pmset -c sleep 0 disksleep 0 displaysleep 2 womp 1
 sudo pmset -a tcpkeepalive 1 powernap 0 autorestart 1
 sudo pmset -a disablesleep 1 2>/dev/null || true
-echo "✓  No se duerme; pantalla sí se apaga (ahorra batería y calor)."
+echo "✓  Energía OK"
 
 echo ""
-echo "→ 2) Estado de FileVault (cifrado de disco)…"
+echo "→ 2) FileVault…"
 FV="$(fdesetup status 2>/dev/null || true)"
 echo "   $FV"
-if echo "$FV" | grep -qi 'On'; then
+if echo "$FV" | grep -qi 'FileVault is On'; then
   echo ""
-  echo "   FileVault está ON."
-  echo "   Con FileVault, al apagarse la Mac pide contraseña ANTES de tener red."
-  echo "   Desde la otra Mac NO se puede desbloquear ese paso."
+  echo "FileVault está ON. Sin apagarlo, al encender pide clave ANTES de la red"
+  echo "y el login automático no se puede activar."
   echo ""
-  echo "   Para login automático y acceso siempre:"
-  echo "     Ajustes → Privacidad y seguridad → FileVault → Desactivar"
-  echo "   (El disco tarda un rato en descifrarse; luego sigue con el paso 3.)"
-  open "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension" 2>/dev/null || true
+  read -r -p "¿Apagar FileVault ahora? (s/n): " ANS
+  if [[ "${ANS:-}" =~ ^[sSyY]$ ]]; then
+    echo "Descifrando disco (puede tardar horas). No apagues la Mac."
+    sudo fdesetup disable
+    echo "✓  FileVault en proceso de apagado / apagado"
+  else
+    echo "!  Sin apagar FileVault no se puede quitar el login del arranque."
+    open "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension" 2>/dev/null || true
+  fi
 else
-  echo "✓  FileVault no bloquea el arranque."
+  echo "✓  FileVault no bloquea el arranque"
 fi
 
 echo ""
-echo "→ 3) Login automático (para que no pida contraseña al encender)…"
-echo "   Ajustes → Usuarios y grupos → Iniciar sesión automáticamente como:"
-echo "     $USER_NAME"
-echo "   Si está gris: primero apaga FileVault (paso 2)."
-open "x-apple.systempreferences:com.apple.Users-Groups-Settings.extension" 2>/dev/null || true
+echo "→ 3) Login automático (no pedir contraseña al encender)…"
+FV2="$(fdesetup status 2>/dev/null || true)"
+if echo "$FV2" | grep -qi 'FileVault is On'; then
+  echo "!  FileVault sigue ON → no puedo activar login automático todavía."
+  echo "   Cuando termine de descifrar, vuelve a correr este mismo comando."
+else
+  echo "Escribe la contraseña de inicio de sesión de $USER_NAME"
+  echo "(la misma que usas al prender la Mac; no se muestra al teclear)"
+  read -r -s -p "Contraseña: " LOGIN_PASS
+  echo ""
+  if [[ -z "${LOGIN_PASS}" ]]; then
+    echo "!  Contraseña vacía; no activé login automático."
+  else
+    set +e
+    sudo sysadminctl -autologin set -userName "$USER_NAME" -password "$LOGIN_PASS" 2>/tmp/m1lab-autologin.err
+    RC=$?
+    set -e
+    LOGIN_PASS=""
+    if [[ $RC -eq 0 ]]; then
+      echo "✓  Login automático activado para $USER_NAME"
+    else
+      echo "!  sysadminctl falló. Intento método alterno…"
+      cat /tmp/m1lab-autologin.err 2>/dev/null || true
+      # Fallback: autoLoginUser (sin kcpassword a veces no basta; abrimos Ajustes)
+      sudo defaults write /Library/Preferences/com.apple.loginwindow autoLoginUser "$USER_NAME" 2>/dev/null || true
+      open "x-apple.systempreferences:com.apple.Users-Groups-Settings.extension" 2>/dev/null || true
+      echo "   Si no quedó: Ajustes → Usuarios y grupos → Iniciar sesión automáticamente"
+    fi
+  fi
+fi
 
 echo ""
-echo "→ 4) Pantalla de bloqueo: no pedir contraseña al despertar el display…"
-# Esto evita el candado local. SSH ya funciona aunque la pantalla esté bloqueada.
+echo "→ 4) No pedir contraseña al apagar la pantalla…"
 defaults -currentHost write com.apple.screensaver idleTime -int 0 2>/dev/null || true
 defaults write com.apple.screensaver askForPassword -int 0 2>/dev/null || true
-echo "   Revisa: Ajustes → Pantalla de bloqueo →"
-echo "   «Pedir contraseña después de que se apague la pantalla» = Nunca"
-open "x-apple.systempreferences:com.apple.Lock-Screen-Settings.extension" 2>/dev/null || true
+defaults write com.apple.screensaver askForPasswordDelay -int 0 2>/dev/null || true
+# macOS reciente
+defaults write com.apple.loginwindow DisableScreenLock -bool true 2>/dev/null || true
+echo "✓  Candado de pantalla suavizado (si macOS lo permite)"
 
 echo ""
-echo "→ 5) Batería (diagnóstico)…"
+echo "→ 5) Estado batería…"
 pmset -g batt 2>/dev/null || true
-system_profiler SPPowerDataType 2>/dev/null | grep -E 'Cycle Count|Condition|Maximum Capacity|Charging|Connected' || true
 
-cat <<EOF
-
-Listo en energía. Faltan 2 clics tuyos (Apple no deja automatizarlos):
-
-  1. FileVault OFF   (si estaba ON)
-  2. Login automático de $USER_NAME
-
-Y lo más importante para la batería vieja:
-  DEJA ESTA MAC SIEMPRE ENCHUFADA AL CARGADOR.
-  Si se queda sin luz, se apaga y hay que prenderla.
-
-Comprobar:
-  pmset -g
-  fdesetup status
-
-EOF
+AL="$(defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser 2>/dev/null || true)"
+echo ""
+echo "Comprobación:"
+echo "  FileVault: $(fdesetup status 2>/dev/null | tr '\n' ' ')"
+echo "  Login automático: ${AL:-"(aún no) — vuelve a correr si FileVault estaba ON"}"
+echo ""
+echo "Listo. Reinicia una vez para probar: al encender debe entrar solo,"
+echo "sin pantalla de contraseña. Deja la Mac enchufada."
+echo ""
